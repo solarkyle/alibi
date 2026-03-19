@@ -1,0 +1,2226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALIBI — Break Their Story</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* ================================================================
+   RESET & BASE
+   ================================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0a0a0a;
+  --bg-panel: #111111;
+  --bg-panel-alt: #0e0e0e;
+  --border: #1e1e1e;
+  --border-hover: #333;
+  --text: #c8c8c8;
+  --text-dim: #666;
+  --text-bright: #e8e8e8;
+  --accent: #b8860b;
+  --accent-glow: #daa520;
+  --player-blue: #4a7a9b;
+  --system-dim: #555;
+  --pressure-blue: #2a6496;
+  --pressure-yellow: #b8a000;
+  --pressure-orange: #c06000;
+  --pressure-red: #aa2222;
+  --font-noir: 'Special Elite', 'Courier Prime', 'Courier New', monospace;
+  --font-mono: 'Courier Prime', 'Courier New', monospace;
+  --transition: 0.3s ease;
+}
+
+html { font-size: 16px; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #444; }
+
+/* ================================================================
+   SCREEN MANAGEMENT
+   ================================================================ */
+.screen {
+  display: none;
+  animation: fadeIn 0.5s ease;
+}
+.screen.active { display: flex; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ================================================================
+   TITLE SCREEN
+   ================================================================ */
+#title-screen {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+}
+
+#title-screen::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: 50%;
+  width: 200%;
+  height: 200%;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at center top, rgba(184,134,11,0.06) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.title-logo {
+  font-family: var(--font-noir);
+  font-size: clamp(4rem, 12vw, 9rem);
+  letter-spacing: 0.4em;
+  color: var(--text-bright);
+  text-shadow:
+    0 0 40px rgba(184,134,11,0.15),
+    0 0 80px rgba(184,134,11,0.05);
+  margin-bottom: 0.2em;
+  user-select: none;
+  position: relative;
+}
+
+.title-subtitle {
+  font-family: var(--font-mono);
+  font-size: clamp(1rem, 2.5vw, 1.4rem);
+  color: var(--text-dim);
+  letter-spacing: 0.3em;
+  text-transform: lowercase;
+  font-style: italic;
+  margin-bottom: 4rem;
+}
+
+.case-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  max-width: 960px;
+  width: 100%;
+}
+
+.case-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  padding: 1.8rem;
+  cursor: pointer;
+  transition: all var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+
+.case-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 3px;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+
+.case-card:hover {
+  border-color: var(--border-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+}
+
+.case-card:hover::before { opacity: 1; }
+
+.case-card .difficulty {
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 0.6rem;
+}
+.case-card .difficulty.easy { color: #4a9b5a; }
+.case-card .difficulty.medium { color: var(--pressure-yellow); }
+.case-card .difficulty.hard { color: var(--pressure-red); }
+
+.case-card .case-title {
+  font-family: var(--font-noir);
+  font-size: 1.3rem;
+  color: var(--text-bright);
+  margin-bottom: 0.8rem;
+}
+
+.case-card .case-desc {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+/* ================================================================
+   BRIEFING SCREEN
+   ================================================================ */
+#briefing-screen {
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  padding: 2rem;
+}
+
+.briefing-container {
+  max-width: 720px;
+  width: 100%;
+}
+
+.briefing-header {
+  text-align: center;
+  margin-bottom: 2.5rem;
+}
+
+.briefing-header h1 {
+  font-family: var(--font-noir);
+  font-size: 2rem;
+  color: var(--text-bright);
+  letter-spacing: 0.15em;
+}
+
+.briefing-header .case-file-label {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+
+.briefing-section {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  padding: 1.5rem;
+  margin-bottom: 1.2rem;
+  animation: fadeIn 0.5s ease;
+}
+
+.briefing-section h3 {
+  font-family: var(--font-noir);
+  font-size: 0.85rem;
+  color: var(--accent);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.briefing-detail {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.4rem 0;
+  font-size: 0.9rem;
+}
+
+.briefing-detail .label {
+  color: var(--text-dim);
+}
+
+.briefing-detail .value {
+  color: var(--text-bright);
+  text-align: right;
+}
+
+.suspect-profile {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.suspect-silhouette {
+  width: 100px;
+  height: 120px;
+  background: #1a1a1a;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.suspect-silhouette svg {
+  width: 60px;
+  height: 80px;
+  opacity: 0.3;
+}
+
+.suspect-info { flex: 1; }
+
+.suspect-info .suspect-name {
+  font-family: var(--font-noir);
+  font-size: 1.2rem;
+  color: var(--text-bright);
+  margin-bottom: 0.5rem;
+}
+
+.evidence-list { list-style: none; }
+
+.evidence-list li {
+  padding: 0.5rem 0;
+  font-size: 0.85rem;
+  border-bottom: 1px solid #1a1a1a;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.evidence-list li:last-child { border-bottom: none; }
+
+.evidence-list li .ev-icon { color: var(--accent); font-size: 0.75rem; }
+.evidence-list li.locked { color: var(--text-dim); font-style: italic; }
+.evidence-list li.locked .ev-icon { color: #444; }
+
+.btn-enter-room {
+  display: block;
+  width: 100%;
+  padding: 1.2rem;
+  margin-top: 1.5rem;
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-family: var(--font-noir);
+  font-size: 1.1rem;
+  letter-spacing: 0.2em;
+  cursor: pointer;
+  transition: all var(--transition);
+  text-transform: uppercase;
+}
+
+.btn-enter-room:hover {
+  background: var(--accent);
+  color: var(--bg);
+  box-shadow: 0 0 30px rgba(184,134,11,0.15);
+}
+
+/* ================================================================
+   INTERROGATION ROOM
+   ================================================================ */
+#interrogation-screen {
+  height: 100vh;
+  overflow: hidden;
+}
+
+.interrogation-layout {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+/* Left Panel — Evidence */
+.panel-left {
+  width: 25%;
+  min-width: 220px;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 1rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-noir);
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.evidence-panel {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.5rem;
+}
+
+.evidence-item {
+  padding: 0.7rem 0.8rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  border: 1px solid transparent;
+  margin-bottom: 2px;
+  transition: all var(--transition);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.evidence-item:hover {
+  background: rgba(184,134,11,0.05);
+  border-color: var(--border);
+}
+
+.evidence-item.locked {
+  color: var(--text-dim);
+  cursor: default;
+  font-style: italic;
+}
+
+.evidence-item .ev-marker {
+  color: var(--accent);
+  font-weight: bold;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.evidence-item.locked .ev-marker { color: #444; }
+
+.case-notes-section {
+  border-top: 1px solid var(--border);
+  padding: 1rem 1.2rem;
+  flex-shrink: 0;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.case-notes-section h4 {
+  font-family: var(--font-noir);
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+
+#case-notes {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+/* Center Panel — Conversation */
+.panel-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.conversation-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.msg {
+  max-width: 85%;
+  padding: 0.8rem 1rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  animation: msgFadeIn 0.3s ease;
+  position: relative;
+}
+
+@keyframes msgFadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.msg.suspect {
+  align-self: flex-start;
+  color: #d0d0d0;
+  background: rgba(255,255,255,0.02);
+  border-left: 2px solid var(--border-hover);
+}
+
+.msg.player {
+  align-self: flex-end;
+  color: var(--player-blue);
+  background: rgba(74,122,155,0.06);
+  border-right: 2px solid rgba(74,122,155,0.3);
+  text-align: right;
+}
+
+.msg.system {
+  align-self: center;
+  color: var(--system-dim);
+  font-style: italic;
+  font-size: 0.8rem;
+  text-align: center;
+  padding: 0.4rem 1rem;
+  max-width: 90%;
+}
+
+.msg .action-text {
+  color: var(--accent-glow);
+  font-style: italic;
+}
+
+.msg .timestamp {
+  display: block;
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  margin-top: 0.4rem;
+  opacity: 0.6;
+}
+
+.msg .msg-label {
+  display: block;
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 0.3rem;
+}
+
+/* Typewriter cursor */
+.typewriter-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: var(--accent);
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  animation: blink 0.7s step-end infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+/* Input Area */
+.input-area {
+  border-top: 1px solid var(--border);
+  padding: 1rem 1.2rem;
+  background: var(--bg-panel);
+  flex-shrink: 0;
+}
+
+.input-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+}
+
+#player-input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-bright);
+  padding: 0.7rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color var(--transition);
+}
+
+#player-input:focus { border-color: var(--border-hover); }
+
+#player-input::placeholder { color: #444; }
+
+.btn-send {
+  background: var(--accent);
+  border: none;
+  color: var(--bg);
+  padding: 0.7rem 1.2rem;
+  font-family: var(--font-noir);
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+
+.btn-send:hover { background: var(--accent-glow); }
+.btn-send:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.action-buttons {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.btn-action {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 0.45rem 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all var(--transition);
+  letter-spacing: 0.05em;
+}
+
+.btn-action:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-action.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(184,134,11,0.08);
+}
+
+.btn-action.accuse {
+  border-color: var(--pressure-red);
+  color: var(--pressure-red);
+}
+
+.btn-action.accuse:hover {
+  background: rgba(170,34,34,0.1);
+}
+
+/* Evidence Selector */
+.evidence-selector {
+  display: none;
+  margin-top: 0.6rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 0.5rem;
+}
+
+.evidence-selector.visible { display: block; }
+
+.evidence-selector select {
+  width: 100%;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  cursor: pointer;
+  outline: none;
+}
+
+.evidence-selector select option { background: var(--bg-panel); }
+
+/* Bluff Input */
+.bluff-input {
+  display: none;
+  margin-top: 0.6rem;
+}
+
+.bluff-input.visible { display: flex; gap: 0.5rem; }
+
+#bluff-text {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-bright);
+  padding: 0.5rem 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  outline: none;
+}
+
+#bluff-text:focus { border-color: var(--pressure-orange); }
+
+#bluff-text::placeholder { color: #444; }
+
+.btn-bluff-send {
+  background: var(--pressure-orange);
+  border: none;
+  color: var(--bg);
+  padding: 0.5rem 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+/* Right Panel — Transcript & Pressure */
+.panel-right {
+  width: 25%;
+  min-width: 220px;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Pressure Meter */
+.pressure-section {
+  padding: 1rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.pressure-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 0.6rem;
+  display: flex;
+  justify-content: space-between;
+}
+
+.pressure-label .pressure-value {
+  font-weight: bold;
+  font-size: 0.85rem;
+}
+
+.pressure-bar-container {
+  width: 100%;
+  height: 12px;
+  background: #1a1a1a;
+  border: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+
+.pressure-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--pressure-blue);
+  transition: width 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+              background-color 0.5s ease,
+              box-shadow 0.5s ease;
+}
+
+.pressure-bar.glow {
+  box-shadow: 0 0 12px currentColor, inset 0 0 6px rgba(255,255,255,0.15);
+  animation: pressurePulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pressurePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+/* Vertical Pressure Meter (sidebar) */
+.pressure-vertical-section {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  background: #0d0d0d;
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.pressure-vertical-bar {
+  width: 100%;
+  background: var(--pressure-blue);
+  transition: height 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+              background-color 0.5s ease,
+              box-shadow 0.5s ease;
+}
+
+.pressure-vertical-bar.glow {
+  box-shadow: 0 0 15px currentColor;
+  animation: pressurePulse 1.5s ease-in-out infinite;
+}
+
+/* Transcript */
+.transcript-header {
+  padding: 0.8rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.transcript-search {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.4rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  outline: none;
+}
+
+.transcript-search:focus { border-color: var(--border-hover); }
+.transcript-search::placeholder { color: #444; }
+
+.transcript-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.8rem;
+}
+
+.transcript-entry {
+  padding: 0.4rem 0.5rem;
+  font-size: 0.72rem;
+  border-bottom: 1px solid #151515;
+  line-height: 1.4;
+}
+
+.transcript-entry .t-time {
+  color: #444;
+  font-size: 0.65rem;
+}
+
+.transcript-entry .t-speaker {
+  color: var(--accent);
+  font-weight: bold;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.transcript-entry .t-text {
+  color: var(--text-dim);
+  display: block;
+  margin-top: 2px;
+}
+
+.transcript-entry.highlight {
+  background: rgba(184,134,11,0.08);
+}
+
+/* ================================================================
+   ACCUSATION SCREEN
+   ================================================================ */
+#accusation-screen {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 2rem;
+}
+
+.accusation-container {
+  max-width: 600px;
+  width: 100%;
+}
+
+.accusation-container h2 {
+  font-family: var(--font-noir);
+  font-size: 1.8rem;
+  color: var(--pressure-red);
+  letter-spacing: 0.15em;
+  text-align: center;
+  margin-bottom: 0.5rem;
+}
+
+.accusation-container .acc-subtitle {
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  margin-bottom: 2rem;
+}
+
+#accusation-text {
+  width: 100%;
+  min-height: 160px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  color: var(--text-bright);
+  padding: 1.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+}
+
+#accusation-text:focus { border-color: var(--pressure-red); }
+#accusation-text::placeholder { color: #444; }
+
+.btn-submit-accusation {
+  display: block;
+  width: 100%;
+  margin-top: 1.2rem;
+  padding: 1rem;
+  background: var(--pressure-red);
+  border: none;
+  color: var(--text-bright);
+  font-family: var(--font-noir);
+  font-size: 1rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.btn-submit-accusation:hover {
+  background: #cc3333;
+  box-shadow: 0 0 30px rgba(170,34,34,0.3);
+}
+
+.btn-submit-accusation:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-back-to-room {
+  display: block;
+  width: 100%;
+  margin-top: 0.6rem;
+  padding: 0.7rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all var(--transition);
+  text-align: center;
+}
+
+.btn-back-to-room:hover {
+  border-color: var(--border-hover);
+  color: var(--text);
+}
+
+/* ================================================================
+   RESULTS SCREEN
+   ================================================================ */
+#results-screen {
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  padding: 2rem;
+}
+
+.results-container {
+  max-width: 700px;
+  width: 100%;
+}
+
+.grade-display {
+  text-align: center;
+  margin: 2rem 0 3rem;
+}
+
+.grade-letter {
+  font-family: var(--font-noir);
+  font-size: clamp(5rem, 15vw, 10rem);
+  line-height: 1;
+  text-shadow: 0 0 40px currentColor;
+}
+
+.grade-letter.grade-s { color: #daa520; }
+.grade-letter.grade-a { color: #4a9b5a; }
+.grade-letter.grade-b { color: var(--player-blue); }
+.grade-letter.grade-c { color: var(--pressure-yellow); }
+.grade-letter.grade-d { color: var(--pressure-orange); }
+.grade-letter.grade-f { color: var(--pressure-red); }
+
+.grade-label {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-top: 0.5rem;
+}
+
+.results-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.stat-box {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  padding: 1.2rem;
+  text-align: center;
+}
+
+.stat-box .stat-value {
+  font-family: var(--font-noir);
+  font-size: 1.8rem;
+  color: var(--text-bright);
+  display: block;
+}
+
+.stat-box .stat-label {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-top: 0.3rem;
+}
+
+.truth-section {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.truth-section h3 {
+  font-family: var(--font-noir);
+  font-size: 1rem;
+  color: var(--accent);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.truth-section p {
+  font-size: 0.9rem;
+  color: var(--text);
+  line-height: 1.7;
+}
+
+.btn-play-again {
+  display: block;
+  width: 100%;
+  padding: 1rem;
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-family: var(--font-noir);
+  font-size: 1rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.btn-play-again:hover {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+/* ================================================================
+   MOBILE TAB BAR
+   ================================================================ */
+.mobile-tabs {
+  display: none;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+  flex-shrink: 0;
+}
+
+.mobile-tab {
+  flex: 1;
+  padding: 0.7rem;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.mobile-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* ================================================================
+   LOADING INDICATOR
+   ================================================================ */
+.loading-dots {
+  display: inline-flex;
+  gap: 4px;
+  padding: 0.5rem 0;
+}
+
+.loading-dots span {
+  width: 6px;
+  height: 6px;
+  background: var(--text-dim);
+  border-radius: 50%;
+  animation: dotPulse 1.4s ease-in-out infinite;
+}
+
+.loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes dotPulse {
+  0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1); }
+}
+
+/* ================================================================
+   RESPONSIVE
+   ================================================================ */
+@media (max-width: 900px) {
+  .panel-left, .panel-right {
+    display: none;
+  }
+
+  .panel-left.mobile-visible,
+  .panel-right.mobile-visible {
+    display: flex;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    z-index: 10;
+  }
+
+  .panel-center.mobile-hidden {
+    display: none;
+  }
+
+  .mobile-tabs {
+    display: flex;
+  }
+
+  .interrogation-layout {
+    flex-direction: column;
+    position: relative;
+  }
+}
+
+@media (max-width: 600px) {
+  .case-cards { grid-template-columns: 1fr; }
+
+  .suspect-profile { flex-direction: column; align-items: flex-start; }
+
+  .title-logo { letter-spacing: 0.2em; }
+
+  .action-buttons { gap: 0.3rem; }
+
+  .btn-action { padding: 0.4rem 0.6rem; font-size: 0.7rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     SCREEN 1: TITLE
+     ============================================================ -->
+<div id="title-screen" class="screen active">
+  <div class="title-logo">ALIBI</div>
+  <div class="title-subtitle">Break their story.</div>
+  <div class="case-cards" id="case-cards">
+    <!-- Populated by JS -->
+  </div>
+</div>
+
+<!-- ============================================================
+     SCREEN 2: BRIEFING
+     ============================================================ -->
+<div id="briefing-screen" class="screen">
+  <div class="briefing-container">
+    <div class="briefing-header">
+      <div class="case-file-label">Case File</div>
+      <h1 id="briefing-title"></h1>
+    </div>
+
+    <div class="briefing-section">
+      <h3>Case Details</h3>
+      <div class="briefing-detail"><span class="label">Victim</span><span class="value" id="b-victim"></span></div>
+      <div class="briefing-detail"><span class="label">Cause of Death</span><span class="value" id="b-cause"></span></div>
+      <div class="briefing-detail"><span class="label">Location</span><span class="value" id="b-location"></span></div>
+      <div class="briefing-detail"><span class="label">Time</span><span class="value" id="b-time"></span></div>
+    </div>
+
+    <div class="briefing-section">
+      <h3>Suspect</h3>
+      <div class="suspect-profile">
+        <div class="suspect-silhouette">
+          <svg viewBox="0 0 60 80" fill="currentColor">
+            <ellipse cx="30" cy="22" rx="15" ry="18" />
+            <path d="M5 80 Q5 50 30 45 Q55 50 55 80 Z" />
+          </svg>
+        </div>
+        <div class="suspect-info">
+          <div class="suspect-name" id="b-suspect-name"></div>
+          <div id="b-suspect-details" style="font-size:0.85rem; color:var(--text-dim);"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="briefing-section">
+      <h3>Available Evidence</h3>
+      <ul class="evidence-list" id="b-evidence-list"></ul>
+    </div>
+
+    <button class="btn-enter-room" id="btn-enter-room">Enter Interrogation Room</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     SCREEN 3: INTERROGATION ROOM
+     ============================================================ -->
+<div id="interrogation-screen" class="screen">
+  <!-- Mobile Tab Bar -->
+  <div class="mobile-tabs">
+    <button class="mobile-tab active" data-panel="center">Chat</button>
+    <button class="mobile-tab" data-panel="left">Evidence</button>
+    <button class="mobile-tab" data-panel="right">Transcript</button>
+  </div>
+
+  <div class="interrogation-layout">
+    <!-- Left Panel: Evidence -->
+    <div class="panel-left" id="panel-left">
+      <div class="panel-header">Evidence</div>
+      <div class="evidence-panel" id="evidence-panel"></div>
+      <div class="case-notes-section">
+        <h4>Case Notes</h4>
+        <div id="case-notes">No notes yet.</div>
+      </div>
+    </div>
+
+    <!-- Center Panel: Conversation -->
+    <div class="panel-center" id="panel-center">
+      <div class="conversation-area" id="conversation-area"></div>
+      <div class="input-area">
+        <div class="input-row">
+          <input type="text" id="player-input" placeholder="Ask a question..." autocomplete="off" />
+          <button class="btn-send" id="btn-send">SEND</button>
+        </div>
+        <div class="action-buttons">
+          <button class="btn-action" id="btn-present">Present Evidence</button>
+          <button class="btn-action" id="btn-silence">Stay Silent</button>
+          <button class="btn-action" id="btn-bluff">Bluff</button>
+          <button class="btn-action accuse" id="btn-accuse">Accuse</button>
+        </div>
+        <div class="evidence-selector" id="evidence-selector">
+          <select id="evidence-select">
+            <option value="">-- Select evidence to present --</option>
+          </select>
+        </div>
+        <div class="bluff-input" id="bluff-input">
+          <input type="text" id="bluff-text" placeholder="What do you want to bluff about?" autocomplete="off" />
+          <button class="btn-bluff-send" id="btn-bluff-send">Bluff</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel: Transcript + Pressure -->
+    <div class="panel-right" id="panel-right">
+      <div class="pressure-section">
+        <div class="pressure-label">
+          <span>Pressure</span>
+          <span class="pressure-value" id="pressure-value">0%</span>
+        </div>
+        <div class="pressure-bar-container">
+          <div class="pressure-bar" id="pressure-bar"></div>
+        </div>
+      </div>
+      <div class="transcript-header">
+        <input type="text" class="transcript-search" id="transcript-search" placeholder="Search transcript..." />
+      </div>
+      <div class="transcript-area" id="transcript-area"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     SCREEN 4: ACCUSATION
+     ============================================================ -->
+<div id="accusation-screen" class="screen">
+  <div class="accusation-container">
+    <h2>ACCUSATION</h2>
+    <p class="acc-subtitle">State your accusation &mdash; who did it and how?</p>
+    <textarea id="accusation-text" placeholder="I accuse..."></textarea>
+    <button class="btn-submit-accusation" id="btn-submit-accusation">Submit Accusation</button>
+    <button class="btn-back-to-room" id="btn-back-to-room">Back to Interrogation</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     SCREEN 5: RESULTS
+     ============================================================ -->
+<div id="results-screen" class="screen">
+  <div class="results-container">
+    <div class="grade-display">
+      <div class="grade-letter" id="result-grade">B</div>
+      <div class="grade-label" id="result-grade-label">Good Detective Work</div>
+    </div>
+
+    <div class="results-stats" id="results-stats">
+      <!-- Populated by JS -->
+    </div>
+
+    <div class="truth-section">
+      <h3>The Truth</h3>
+      <p id="result-truth"></p>
+    </div>
+
+    <button class="btn-play-again" id="btn-play-again">Play Another Case</button>
+  </div>
+</div>
+
+
+<script>
+/* ================================================================
+   ALIBI — Frontend Application
+   ================================================================ */
+(function() {
+  'use strict';
+
+  // ----- State -----
+  const state = {
+    currentScreen: 'title-screen',
+    caseId: null,
+    sessionId: null,
+    pressure: 0,
+    evidence: [],
+    transcript: [],
+    startTime: null,
+    questionsAsked: 0,
+    evidenceUsed: 0,
+    contradictionsCaught: 0,
+    isTyping: false,
+    typewriterQueue: [],
+  };
+
+  // ----- Sample Cases (fallback if API unavailable) -----
+  const sampleCases = [
+    {
+      id: 'case-001',
+      title: 'The Midnight Gallery',
+      difficulty: 'easy',
+      description: 'A renowned art dealer found dead among shattered sculptures. His business partner claims she was home all evening.',
+      victim: 'Marcus Chen',
+      cause: 'Blunt force trauma',
+      location: 'Galleria Noir, Downtown',
+      time: 'March 14, 11:45 PM',
+      suspect: { name: 'Diana Voss', details: 'Business partner, 38. Co-owner of Galleria Noir. Claims to have been at home watching television.' },
+      evidence: [
+        { id: 'ev-1', name: 'Security camera footage (lobby)', locked: false },
+        { id: 'ev-2', name: 'Victim\'s phone records', locked: false },
+        { id: 'ev-3', name: 'Insurance policy documents', locked: false },
+        { id: 'ev-4', name: 'Witness statement — janitor', locked: true },
+        { id: 'ev-5', name: 'Forensic report — fingerprints', locked: true },
+        { id: 'ev-6', name: 'Bank transaction records', locked: true },
+      ],
+    },
+    {
+      id: 'case-002',
+      title: 'Poison at the Ritz',
+      difficulty: 'medium',
+      description: 'A tech mogul collapses at a charity gala. The lead chef swears every dish was safe.',
+      victim: 'Alexander Pryce',
+      cause: 'Poisoning (cyanide)',
+      location: 'The Ritz Grand Ballroom',
+      time: 'March 10, 9:30 PM',
+      suspect: { name: 'Jean-Luc Moreau', details: 'Head chef, 52. Michelin-starred. Had a public falling out with the victim over unpaid catering bills.' },
+      evidence: [
+        { id: 'ev-1', name: 'Gala guest list', locked: false },
+        { id: 'ev-2', name: 'Kitchen supply invoices', locked: false },
+        { id: 'ev-3', name: 'Victim\'s wine glass (traces)', locked: true },
+        { id: 'ev-4', name: 'Text messages — suspect\'s phone', locked: true },
+        { id: 'ev-5', name: 'Staff shift schedule', locked: false },
+        { id: 'ev-6', name: 'Autopsy toxicology report', locked: true },
+      ],
+    },
+    {
+      id: 'case-003',
+      title: 'The Vanishing Witness',
+      difficulty: 'hard',
+      description: 'A key witness in a corruption trial is found dead in a locked hotel room. The defense attorney had the most to gain.',
+      victim: 'Sarah Blackwell',
+      cause: 'Asphyxiation',
+      location: 'Hotel Majestic, Room 714',
+      time: 'March 12, 6:00 AM (estimated)',
+      suspect: { name: 'Robert Hale, Esq.', details: 'Defense attorney, 61. Represents the accused in the Meridian Corruption Trial. Alibi: claimed he was at his office until midnight, then drove home.' },
+      evidence: [
+        { id: 'ev-1', name: 'Hotel keycard access logs', locked: false },
+        { id: 'ev-2', name: 'Victim\'s laptop (encrypted)', locked: true },
+        { id: 'ev-3', name: 'Parking garage CCTV', locked: false },
+        { id: 'ev-4', name: 'Room service records', locked: false },
+        { id: 'ev-5', name: 'Phone GPS data — suspect', locked: true },
+        { id: 'ev-6', name: 'Autopsy report', locked: true },
+        { id: 'ev-7', name: 'Second suspect\'s alibi statement', locked: true },
+      ],
+    },
+  ];
+
+  // ----- API Layer -----
+  const API_BASE = '/api';
+
+  async function apiStartCase(caseId) {
+    try {
+      const resp = await fetch(`${API_BASE}/start-case`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ caseId }),
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      return await resp.json();
+    } catch (e) {
+      console.warn('API unavailable, using local fallback:', e.message);
+      return null;
+    }
+  }
+
+  async function apiAsk(sessionId, message, action, evidenceId) {
+    try {
+      const body = { sessionId, message };
+      if (action) body.action = action;
+      if (evidenceId) body.evidenceId = evidenceId;
+
+      // Try SSE first
+      const resp = await fetch(`${API_BASE}/ask`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+      const contentType = resp.headers.get('content-type') || '';
+
+      if (contentType.includes('text/event-stream')) {
+        return { stream: resp.body, type: 'sse' };
+      } else {
+        const data = await resp.json();
+        return { data, type: 'json' };
+      }
+    } catch (e) {
+      console.warn('API ask failed:', e.message);
+      return null;
+    }
+  }
+
+  async function apiAccuse(sessionId, accusation) {
+    try {
+      const resp = await fetch(`${API_BASE}/accuse`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId, accusation }),
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      return await resp.json();
+    } catch (e) {
+      console.warn('API accuse failed:', e.message);
+      return null;
+    }
+  }
+
+  async function apiCaseStatus(sessionId) {
+    try {
+      const resp = await fetch(`${API_BASE}/case-status?sessionId=${sessionId}`);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      return await resp.json();
+    } catch (e) {
+      console.warn('API case-status failed:', e.message);
+      return null;
+    }
+  }
+
+  // ----- Screen Navigation -----
+  function showScreen(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const target = document.getElementById(screenId);
+    if (target) {
+      target.classList.add('active');
+      state.currentScreen = screenId;
+    }
+  }
+
+  // ----- Title Screen -----
+  function renderCaseCards() {
+    const container = document.getElementById('case-cards');
+    container.innerHTML = '';
+
+    sampleCases.forEach(c => {
+      const card = document.createElement('div');
+      card.className = 'case-card';
+      card.innerHTML = `
+        <div class="difficulty ${c.difficulty}">${c.difficulty}</div>
+        <div class="case-title">${c.title}</div>
+        <div class="case-desc">${c.description}</div>
+      `;
+      card.addEventListener('click', () => selectCase(c));
+      container.appendChild(card);
+    });
+  }
+
+  // ----- Briefing Screen -----
+  function selectCase(caseData) {
+    state.caseId = caseData.id;
+    state.evidence = caseData.evidence.map(e => ({ ...e }));
+
+    document.getElementById('briefing-title').textContent = caseData.title;
+    document.getElementById('b-victim').textContent = caseData.victim;
+    document.getElementById('b-cause').textContent = caseData.cause;
+    document.getElementById('b-location').textContent = caseData.location;
+    document.getElementById('b-time').textContent = caseData.time;
+    document.getElementById('b-suspect-name').textContent = caseData.suspect.name;
+    document.getElementById('b-suspect-details').textContent = caseData.suspect.details;
+
+    const evidList = document.getElementById('b-evidence-list');
+    evidList.innerHTML = '';
+    caseData.evidence.forEach(ev => {
+      const li = document.createElement('li');
+      li.className = ev.locked ? 'locked' : '';
+      li.innerHTML = `<span class="ev-icon">${ev.locked ? '&#128274;' : '&#9670;'}</span> ${ev.locked ? '[LOCKED] ' : ''}${ev.name}`;
+      evidList.appendChild(li);
+    });
+
+    showScreen('briefing-screen');
+  }
+
+  // ----- Interrogation Room -----
+  async function enterInterrogation() {
+    state.startTime = Date.now();
+    state.questionsAsked = 0;
+    state.evidenceUsed = 0;
+    state.contradictionsCaught = 0;
+    state.pressure = 0;
+    state.transcript = [];
+
+    // Try API
+    const apiResult = await apiStartCase(state.caseId);
+    if (apiResult && apiResult.sessionId) {
+      state.sessionId = apiResult.sessionId;
+      if (apiResult.evidence) state.evidence = apiResult.evidence;
+      if (apiResult.pressure !== undefined) state.pressure = apiResult.pressure;
+    } else {
+      state.sessionId = 'local-' + Date.now();
+    }
+
+    showScreen('interrogation-screen');
+    renderEvidencePanel();
+    updatePressure(state.pressure);
+    clearConversation();
+
+    // Opening system message
+    addSystemMessage('You enter the interrogation room. The suspect is seated across the table.');
+
+    // Simulate suspect greeting if no API
+    if (!apiResult) {
+      const caseData = sampleCases.find(c => c.id === state.caseId);
+      const greeting = `*leans back in the chair and crosses arms* Look, I already told the officers everything I know. I don't see why I have to go through this again. But fine... ask your questions.`;
+      addSuspectMessage(greeting);
+    }
+  }
+
+  function renderEvidencePanel() {
+    const panel = document.getElementById('evidence-panel');
+    const select = document.getElementById('evidence-select');
+    panel.innerHTML = '';
+    select.innerHTML = '<option value="">-- Select evidence to present --</option>';
+
+    state.evidence.forEach(ev => {
+      // Panel item
+      const item = document.createElement('div');
+      item.className = 'evidence-item' + (ev.locked ? ' locked' : '');
+      item.innerHTML = `<span class="ev-marker">${ev.locked ? '&#128274;' : '&#9670;'}</span> <span>${ev.locked ? '[LOCKED] ' : ''}${ev.name}</span>`;
+      if (!ev.locked) {
+        item.addEventListener('click', () => presentEvidence(ev.id));
+      }
+      panel.appendChild(item);
+
+      // Select option (only unlocked)
+      if (!ev.locked) {
+        const opt = document.createElement('option');
+        opt.value = ev.id;
+        opt.textContent = ev.name;
+        select.appendChild(opt);
+      }
+    });
+  }
+
+  // ----- Pressure Meter -----
+  function updatePressure(value) {
+    state.pressure = Math.max(0, Math.min(100, value));
+    const bar = document.getElementById('pressure-bar');
+    const label = document.getElementById('pressure-value');
+
+    label.textContent = Math.round(state.pressure) + '%';
+    bar.style.width = state.pressure + '%';
+
+    // Color
+    let color;
+    if (state.pressure < 30) {
+      color = 'var(--pressure-blue)';
+      label.style.color = 'var(--pressure-blue)';
+    } else if (state.pressure < 60) {
+      color = 'var(--pressure-yellow)';
+      label.style.color = 'var(--pressure-yellow)';
+    } else if (state.pressure < 80) {
+      color = 'var(--pressure-orange)';
+      label.style.color = 'var(--pressure-orange)';
+    } else {
+      color = 'var(--pressure-red)';
+      label.style.color = 'var(--pressure-red)';
+    }
+
+    bar.style.backgroundColor = color;
+    bar.style.color = color;
+
+    // Glow at 80+
+    if (state.pressure >= 80) {
+      bar.classList.add('glow');
+    } else {
+      bar.classList.remove('glow');
+    }
+  }
+
+  // ----- Conversation Messages -----
+  function clearConversation() {
+    document.getElementById('conversation-area').innerHTML = '';
+    document.getElementById('transcript-area').innerHTML = '';
+    state.transcript = [];
+  }
+
+  function getTimestamp() {
+    const now = new Date();
+    return now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  }
+
+  function parseActionText(text) {
+    // Replace *text* with styled action spans
+    return text.replace(/\*([^*]+)\*/g, '<span class="action-text">$1</span>');
+  }
+
+  function addPlayerMessage(text) {
+    const area = document.getElementById('conversation-area');
+    const time = getTimestamp();
+    const msg = document.createElement('div');
+    msg.className = 'msg player';
+    msg.innerHTML = `<span class="msg-label">You</span>${parseActionText(escapeHtml(text))}<span class="timestamp">${time}</span>`;
+    area.appendChild(msg);
+    scrollConversation();
+
+    addTranscriptEntry('You', text, time);
+    state.questionsAsked++;
+  }
+
+  function addSuspectMessage(text) {
+    const area = document.getElementById('conversation-area');
+    const time = getTimestamp();
+    const msg = document.createElement('div');
+    msg.className = 'msg suspect';
+
+    const labelEl = document.createElement('span');
+    labelEl.className = 'msg-label';
+    labelEl.textContent = 'Suspect';
+    msg.appendChild(labelEl);
+
+    const contentEl = document.createElement('span');
+    contentEl.className = 'msg-content';
+    msg.appendChild(contentEl);
+
+    const timeEl = document.createElement('span');
+    timeEl.className = 'timestamp';
+    timeEl.textContent = time;
+    timeEl.style.display = 'none';
+    msg.appendChild(timeEl);
+
+    area.appendChild(msg);
+    scrollConversation();
+
+    // Typewriter effect
+    typewriterEffect(contentEl, text, () => {
+      timeEl.style.display = 'block';
+      scrollConversation();
+    });
+
+    addTranscriptEntry('Suspect', text, time);
+  }
+
+  function addSystemMessage(text) {
+    const area = document.getElementById('conversation-area');
+    const time = getTimestamp();
+    const msg = document.createElement('div');
+    msg.className = 'msg system';
+    msg.innerHTML = `${text} <span class="timestamp">${time}</span>`;
+    area.appendChild(msg);
+    scrollConversation();
+
+    addTranscriptEntry('System', text, time);
+  }
+
+  function scrollConversation() {
+    const area = document.getElementById('conversation-area');
+    area.scrollTop = area.scrollHeight;
+  }
+
+  // ----- Typewriter Effect -----
+  function typewriterEffect(element, text, onComplete) {
+    state.isTyping = true;
+    let index = 0;
+    const cursor = document.createElement('span');
+    cursor.className = 'typewriter-cursor';
+    element.innerHTML = '';
+    element.appendChild(cursor);
+
+    function typeNext() {
+      if (index < text.length) {
+        // Build up the raw text and then parse it
+        const typed = text.substring(0, index + 1);
+        element.innerHTML = parseActionText(escapeHtml(typed));
+
+        // Re-add cursor if not done
+        if (index < text.length - 1) {
+          const cursorEl = document.createElement('span');
+          cursorEl.className = 'typewriter-cursor';
+          element.appendChild(cursorEl);
+        }
+
+        index++;
+        scrollConversation();
+
+        // Variable speed: faster for spaces, slower for punctuation
+        let delay = 25;
+        const char = text[index - 1];
+        if (char === '.' || char === '!' || char === '?') delay = 80;
+        else if (char === ',') delay = 50;
+        else if (char === ' ') delay = 15;
+
+        setTimeout(typeNext, delay);
+      } else {
+        // Done
+        element.innerHTML = parseActionText(escapeHtml(text));
+        state.isTyping = false;
+        if (onComplete) onComplete();
+      }
+    }
+
+    typeNext();
+  }
+
+  // ----- Streaming Typewriter -----
+  function streamTypewriter(element, timeEl) {
+    const cursor = document.createElement('span');
+    cursor.className = 'typewriter-cursor';
+    element.innerHTML = '';
+    element.appendChild(cursor);
+    state.isTyping = true;
+    let fullText = '';
+    let displayIndex = 0;
+    let streamDone = false;
+
+    function renderNext() {
+      if (displayIndex < fullText.length) {
+        const typed = fullText.substring(0, displayIndex + 1);
+        element.innerHTML = parseActionText(escapeHtml(typed));
+
+        if (displayIndex < fullText.length - 1 || !streamDone) {
+          const cursorEl = document.createElement('span');
+          cursorEl.className = 'typewriter-cursor';
+          element.appendChild(cursorEl);
+        }
+
+        displayIndex++;
+        scrollConversation();
+
+        let delay = 20;
+        const char = fullText[displayIndex - 1];
+        if (char === '.' || char === '!' || char === '?') delay = 60;
+        else if (char === ',') delay = 40;
+        else if (char === ' ') delay = 10;
+
+        setTimeout(renderNext, delay);
+      } else if (!streamDone) {
+        // Waiting for more text
+        setTimeout(renderNext, 50);
+      } else {
+        // All done
+        element.innerHTML = parseActionText(escapeHtml(fullText));
+        state.isTyping = false;
+        timeEl.style.display = 'block';
+        scrollConversation();
+      }
+    }
+
+    renderNext();
+
+    return {
+      append(text) { fullText += text; },
+      finish() { streamDone = true; },
+      getText() { return fullText; },
+    };
+  }
+
+  // ----- Transcript -----
+  function addTranscriptEntry(speaker, text, time) {
+    const entry = { speaker, text, time };
+    state.transcript.push(entry);
+
+    const area = document.getElementById('transcript-area');
+    const div = document.createElement('div');
+    div.className = 'transcript-entry';
+    div.dataset.text = text.toLowerCase();
+    div.innerHTML = `<span class="t-time">${time}</span> <span class="t-speaker">${speaker}</span><span class="t-text">${escapeHtml(text.length > 120 ? text.substring(0, 120) + '...' : text)}</span>`;
+    area.appendChild(div);
+    area.scrollTop = area.scrollHeight;
+  }
+
+  // Transcript search
+  document.getElementById('transcript-search').addEventListener('input', function() {
+    const query = this.value.toLowerCase();
+    document.querySelectorAll('.transcript-entry').forEach(entry => {
+      if (!query) {
+        entry.classList.remove('highlight');
+        entry.style.display = '';
+      } else {
+        const matches = (entry.dataset.text || '').includes(query);
+        entry.style.display = matches ? '' : 'none';
+        entry.classList.toggle('highlight', matches);
+      }
+    });
+  });
+
+  // ----- Send Message -----
+  async function sendMessage(text, action, evidenceId) {
+    if (!text && !action) return;
+    if (state.isTyping) return;
+
+    const displayText = text || (action === 'silence' ? '*says nothing and stares*' : action === 'bluff' ? `[BLUFF] ${text}` : text);
+
+    if (displayText) addPlayerMessage(displayText);
+
+    // Disable input while waiting
+    setInputEnabled(false);
+
+    // Show loading
+    const area = document.getElementById('conversation-area');
+    const loading = document.createElement('div');
+    loading.className = 'msg suspect';
+    loading.innerHTML = '<span class="msg-label">Suspect</span><div class="loading-dots"><span></span><span></span><span></span></div>';
+    area.appendChild(loading);
+    scrollConversation();
+
+    // Call API
+    const result = await apiAsk(state.sessionId, text, action, evidenceId);
+
+    // Remove loading
+    loading.remove();
+
+    if (result && result.type === 'sse') {
+      // Handle SSE stream
+      handleSSEStream(result.stream);
+    } else if (result && result.type === 'json' && result.data) {
+      // Handle JSON response
+      handleApiResponse(result.data);
+    } else {
+      // Fallback: generate a local response
+      handleFallbackResponse(text, action, evidenceId);
+    }
+
+    setInputEnabled(true);
+  }
+
+  function handleApiResponse(data) {
+    if (data.response) {
+      addSuspectMessage(data.response);
+    }
+    if (data.pressure !== undefined) {
+      updatePressure(data.pressure);
+    }
+    if (data.evidenceUnlocked) {
+      data.evidenceUnlocked.forEach(evId => {
+        unlockEvidence(evId);
+      });
+    }
+    if (data.contradiction) {
+      state.contradictionsCaught++;
+      addSystemMessage('Contradiction detected: ' + data.contradiction);
+    }
+    if (data.notes) {
+      document.getElementById('case-notes').textContent = data.notes;
+    }
+  }
+
+  async function handleSSEStream(body) {
+    const area = document.getElementById('conversation-area');
+    const time = getTimestamp();
+    const msg = document.createElement('div');
+    msg.className = 'msg suspect';
+
+    const labelEl = document.createElement('span');
+    labelEl.className = 'msg-label';
+    labelEl.textContent = 'Suspect';
+    msg.appendChild(labelEl);
+
+    const contentEl = document.createElement('span');
+    contentEl.className = 'msg-content';
+    msg.appendChild(contentEl);
+
+    const timeEl = document.createElement('span');
+    timeEl.className = 'timestamp';
+    timeEl.textContent = time;
+    timeEl.style.display = 'none';
+    msg.appendChild(timeEl);
+
+    area.appendChild(msg);
+
+    const writer = streamTypewriter(contentEl, timeEl);
+
+    const reader = body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop(); // Keep incomplete line in buffer
+
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            const data = line.slice(6);
+            if (data === '[DONE]') {
+              writer.finish();
+            } else {
+              try {
+                const parsed = JSON.parse(data);
+                if (parsed.text) writer.append(parsed.text);
+                if (parsed.pressure !== undefined) updatePressure(parsed.pressure);
+                if (parsed.evidenceUnlocked) {
+                  parsed.evidenceUnlocked.forEach(evId => unlockEvidence(evId));
+                }
+                if (parsed.contradiction) {
+                  state.contradictionsCaught++;
+                  addSystemMessage('Contradiction detected: ' + parsed.contradiction);
+                }
+              } catch (e) {
+                // Plain text chunk
+                writer.append(data);
+              }
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.error('SSE stream error:', e);
+    }
+
+    writer.finish();
+    addTranscriptEntry('Suspect', writer.getText(), time);
+  }
+
+  // ----- Fallback Response Generation (when API is unavailable) -----
+  const fallbackResponses = {
+    default: [
+      `*shifts uncomfortably* I don't know what you want me to say. I was where I said I was.`,
+      `*sighs* You're wasting your time. I had nothing to do with this.`,
+      `That's... not something I can answer. I wasn't there.`,
+      `*rubs temples* Look, I've been cooperative. What more do you want?`,
+      `I don't see how that's relevant to anything.`,
+      `*looks away* I told you everything already. Check my statement.`,
+      `*leans forward* Are you trying to catch me in something? Because there's nothing to catch.`,
+      `*pauses for a long moment* ...No comment.`,
+    ],
+    silence: [
+      `*stares back* ...Fine. Two can play that game. *crosses arms and waits*`,
+      `*shifts in chair nervously* Why are you looking at me like that? Say something.`,
+      `*laughs nervously* The silent treatment? Really? That's your strategy?`,
+    ],
+    bluff: [
+      `*eyes widen briefly before composing themselves* That's... where did you hear that? That's not— I mean, I don't know what you're talking about.`,
+      `*swallows hard* You're bluffing. There's no way you have that information.`,
+      `*goes very still* ...Who told you that?`,
+    ],
+    evidence: [
+      `*glances at the evidence* Okay, so you have that. What does it prove? Nothing.`,
+      `*visibly uncomfortable* I can explain that. It's not what it looks like.`,
+      `*hands begin to shake slightly* Where did you get that? That's— there must be some mistake.`,
+    ],
+  };
+
+  function handleFallbackResponse(text, action, evidenceId) {
+    let pool;
+    if (action === 'silence') pool = fallbackResponses.silence;
+    else if (action === 'bluff') pool = fallbackResponses.bluff;
+    else if (evidenceId) pool = fallbackResponses.evidence;
+    else pool = fallbackResponses.default;
+
+    const response = pool[Math.floor(Math.random() * pool.length)];
+    addSuspectMessage(response);
+
+    // Simulate pressure change
+    let pressureDelta = 2 + Math.floor(Math.random() * 5);
+    if (action === 'silence') pressureDelta = 3 + Math.floor(Math.random() * 4);
+    if (action === 'bluff') pressureDelta = 5 + Math.floor(Math.random() * 8);
+    if (evidenceId) {
+      pressureDelta = 8 + Math.floor(Math.random() * 10);
+      state.evidenceUsed++;
+    }
+    updatePressure(state.pressure + pressureDelta);
+
+    // Randomly unlock evidence
+    if (Math.random() < 0.2) {
+      const locked = state.evidence.filter(e => e.locked);
+      if (locked.length > 0) {
+        const toUnlock = locked[Math.floor(Math.random() * locked.length)];
+        unlockEvidence(toUnlock.id);
+      }
+    }
+  }
+
+  // ----- Evidence -----
+  function unlockEvidence(evidenceId) {
+    const ev = state.evidence.find(e => e.id === evidenceId);
+    if (ev && ev.locked) {
+      ev.locked = false;
+      renderEvidencePanel();
+      addSystemMessage(`New evidence unlocked: ${ev.name}`);
+      // Sound hook
+      onSoundEffect('evidence_unlock');
+    }
+  }
+
+  function presentEvidence(evidenceId) {
+    const ev = state.evidence.find(e => e.id === evidenceId && !e.locked);
+    if (!ev) return;
+    sendMessage(`I'd like to show you something: ${ev.name}`, 'present_evidence', evidenceId);
+  }
+
+  // ----- Input Controls -----
+  function setInputEnabled(enabled) {
+    document.getElementById('player-input').disabled = !enabled;
+    document.getElementById('btn-send').disabled = !enabled;
+  }
+
+  // Send button
+  document.getElementById('btn-send').addEventListener('click', () => {
+    const input = document.getElementById('player-input');
+    const text = input.value.trim();
+    if (text) {
+      input.value = '';
+      sendMessage(text);
+    }
+  });
+
+  // Enter key
+  document.getElementById('player-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      document.getElementById('btn-send').click();
+    }
+  });
+
+  // Present Evidence button
+  document.getElementById('btn-present').addEventListener('click', function() {
+    const selector = document.getElementById('evidence-selector');
+    const bluffInput = document.getElementById('bluff-input');
+    bluffInput.classList.remove('visible');
+    document.getElementById('btn-bluff').classList.remove('active');
+
+    selector.classList.toggle('visible');
+    this.classList.toggle('active');
+  });
+
+  // Evidence select
+  document.getElementById('evidence-select').addEventListener('change', function() {
+    if (this.value) {
+      presentEvidence(this.value);
+      this.value = '';
+      document.getElementById('evidence-selector').classList.remove('visible');
+      document.getElementById('btn-present').classList.remove('active');
+    }
+  });
+
+  // Stay Silent
+  document.getElementById('btn-silence').addEventListener('click', () => {
+    if (state.isTyping) return;
+    sendMessage(null, 'silence');
+  });
+
+  // Bluff button
+  document.getElementById('btn-bluff').addEventListener('click', function() {
+    const bluffInput = document.getElementById('bluff-input');
+    const selector = document.getElementById('evidence-selector');
+    selector.classList.remove('visible');
+    document.getElementById('btn-present').classList.remove('active');
+
+    bluffInput.classList.toggle('visible');
+    this.classList.toggle('active');
+
+    if (bluffInput.classList.contains('visible')) {
+      document.getElementById('bluff-text').focus();
+    }
+  });
+
+  // Bluff send
+  document.getElementById('btn-bluff-send').addEventListener('click', () => {
+    const text = document.getElementById('bluff-text').value.trim();
+    if (text) {
+      document.getElementById('bluff-text').value = '';
+      document.getElementById('bluff-input').classList.remove('visible');
+      document.getElementById('btn-bluff').classList.remove('active');
+      sendMessage(text, 'bluff');
+    }
+  });
+
+  document.getElementById('bluff-text').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      document.getElementById('btn-bluff-send').click();
+    }
+  });
+
+  // Accuse button
+  document.getElementById('btn-accuse').addEventListener('click', () => {
+    showScreen('accusation-screen');
+  });
+
+  // Back to room
+  document.getElementById('btn-back-to-room').addEventListener('click', () => {
+    showScreen('interrogation-screen');
+  });
+
+  // Submit accusation
+  document.getElementById('btn-submit-accusation').addEventListener('click', async () => {
+    const text = document.getElementById('accusation-text').value.trim();
+    if (!text) return;
+
+    document.getElementById('btn-submit-accusation').disabled = true;
+    document.getElementById('btn-submit-accusation').textContent = 'Submitting...';
+
+    const result = await apiAccuse(state.sessionId, text);
+
+    if (result) {
+      showResults(result);
+    } else {
+      // Fallback results
+      showResults(generateFallbackResults(text));
+    }
+
+    document.getElementById('btn-submit-accusation').disabled = false;
+    document.getElementById('btn-submit-accusation').textContent = 'Submit Accusation';
+  });
+
+  // Enter interrogation button
+  document.getElementById('btn-enter-room').addEventListener('click', enterInterrogation);
+
+  // Play again
+  document.getElementById('btn-play-again').addEventListener('click', () => {
+    document.getElementById('accusation-text').value = '';
+    showScreen('title-screen');
+  });
+
+  // ----- Mobile Tabs -----
+  document.querySelectorAll('.mobile-tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.mobile-tab').forEach(t => t.classList.remove('active'));
+      this.classList.add('active');
+
+      const panel = this.dataset.panel;
+
+      // Hide all panels
+      document.getElementById('panel-left').classList.remove('mobile-visible');
+      document.getElementById('panel-center').classList.remove('mobile-hidden');
+      document.getElementById('panel-right').classList.remove('mobile-visible');
+
+      if (panel === 'left') {
+        document.getElementById('panel-left').classList.add('mobile-visible');
+        document.getElementById('panel-center').classList.add('mobile-hidden');
+      } else if (panel === 'right') {
+        document.getElementById('panel-right').classList.add('mobile-visible');
+        document.getElementById('panel-center').classList.add('mobile-hidden');
+      }
+    });
+  });
+
+  // ----- Results -----
+  function showResults(data) {
+    const grade = data.grade || 'C';
+    const gradeEl = document.getElementById('result-grade');
+    gradeEl.textContent = grade;
+    gradeEl.className = 'grade-letter grade-' + grade.toLowerCase();
+
+    const gradeLabels = {
+      S: 'Master Detective',
+      A: 'Excellent Investigation',
+      B: 'Good Detective Work',
+      C: 'Adequate Performance',
+      D: 'Needs Improvement',
+      F: 'Case Unsolved',
+    };
+    document.getElementById('result-grade-label').textContent = gradeLabels[grade] || 'Case Closed';
+
+    // Stats
+    const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
+    const minutes = Math.floor(elapsed / 60);
+    const seconds = elapsed % 60;
+
+    const stats = data.stats || {
+      questionsAsked: state.questionsAsked,
+      evidenceUsed: state.evidenceUsed,
+      contradictionsCaught: state.contradictionsCaught,
+      timeTaken: `${minutes}m ${seconds}s`,
+    };
+
+    const statsContainer = document.getElementById('results-stats');
+    statsContainer.innerHTML = `
+      <div class="stat-box"><span class="stat-value">${stats.questionsAsked || state.questionsAsked}</span><span class="stat-label">Questions Asked</span></div>
+      <div class="stat-box"><span class="stat-value">${stats.evidenceUsed || state.evidenceUsed}</span><span class="stat-label">Evidence Used</span></div>
+      <div class="stat-box"><span class="stat-value">${stats.contradictionsCaught || state.contradictionsCaught}</span><span class="stat-label">Contradictions</span></div>
+      <div class="stat-box"><span class="stat-value">${stats.timeTaken || minutes + 'm ' + seconds + 's'}</span><span class="stat-label">Time Taken</span></div>
+    `;
+
+    // Truth
+    document.getElementById('result-truth').textContent = data.truth || 'The full truth of this case remains sealed in the evidence files.';
+
+    showScreen('results-screen');
+  }
+
+  function generateFallbackResults(accusation) {
+    // Simple heuristic based on pressure and activity
+    let score = 0;
+    if (state.pressure >= 60) score += 30;
+    if (state.pressure >= 80) score += 20;
+    if (state.questionsAsked >= 5) score += 15;
+    if (state.evidenceUsed >= 2) score += 20;
+    if (accusation.length > 50) score += 15;
+
+    let grade;
+    if (score >= 90) grade = 'S';
+    else if (score >= 75) grade = 'A';
+    else if (score >= 60) grade = 'B';
+    else if (score >= 40) grade = 'C';
+    else if (score >= 20) grade = 'D';
+    else grade = 'F';
+
+    const caseData = sampleCases.find(c => c.id === state.caseId);
+    const truths = {
+      'case-001': 'Diana Voss orchestrated the murder to collect on a $2 million insurance policy she had secretly taken out on Marcus Chen. Security footage showed her car in the gallery parking lot at 11:30 PM, contradicting her alibi. The shattered sculpture was used as the murder weapon, and her fingerprints were found on the base.',
+      'case-002': 'Jean-Luc Moreau did poison Alexander Pryce, but not alone. He was coerced by Pryce\'s business rival, who threatened to expose Moreau\'s forged culinary credentials. The cyanide was dissolved in a specially prepared wine reduction served exclusively to the victim\'s table.',
+      'case-003': 'Robert Hale hired a professional to eliminate Sarah Blackwell. The hotel keycard logs showed a duplicate card was used at 2 AM. Hale\'s phone GPS data placed him near the hotel despite his alibi. The "locked room" was staged — the killer exited through a connecting room door that was later relocked.',
+    };
+
+    return {
+      grade,
+      truth: truths[state.caseId] || 'The truth behind this case has been sealed.',
+    };
+  }
+
+  // ----- Sound Effect Hooks -----
+  function onSoundEffect(type) {
+    // Hook for future audio implementation
+    // Types: 'evidence_unlock', 'message_sent', 'message_received', 'pressure_change', 'accusation'
+    // console.log('Sound effect:', type);
+  }
+
+  // ----- Utilities -----
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  // ----- Initialize -----
+  renderCaseCards();
+
+})();
+</script>
+</body>
+</html>

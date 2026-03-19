@@ -1,0 +1,2975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALIBI — Break Their Story</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* ===== RESET & BASE ===== */
+   ================================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0a0a0a;
+  --bg-panel: #111111;
+  --bg-panel-alt: #0e0e0e;
+  --border: #1e1e1e;
+  --border-hover: #333;
+  --text: #c8c8c8;
+  --text-dim: #666;
+  --text-bright: #e8e8e8;
+  --accent: #d4a574;
+  --accent-glow: #e6b880;
+  --player-blue: #3498db;
+  --system-dim: #555;
+  --pressure-blue: #2a6496;
+  --pressure-yellow: #b8a000;
+  --pressure-orange: #c06000;
+  --pressure-red: #c0392b;
+  --font-noir: 'Special Elite', 'Courier Prime', 'Courier New', monospace;
+  --font-mono: 'Courier Prime', 'Courier New', monospace;
+  --transition: 0.3s ease;
+}
+html { font-size: 16px; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #444; }
+/* ===== SCREEN MANAGEMENT ===== */
+.screen {
+  display: none;
+  animation: fadeIn 0.5s ease;
+}
+.screen.active { display: flex; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 4px rgba(212,165,116,0.3); }
+  50% { box-shadow: 0 0 16px rgba(212,165,116,0.6); }
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* ===== TOAST NOTIFICATIONS ===== */
+.toast-container {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+.toast {
+  background: var(--bg-panel);
+  border: 1px solid var(--accent);
+  color: var(--text-bright);
+  padding: 0.8rem 1.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  animation: slideDown 0.3s ease, fadeOut 0.5s ease 3s forwards;
+  pointer-events: auto;
+  max-width: 320px;
+}
+@keyframes fadeOut {
+  to { opacity: 0; transform: translateY(-10px); }
+}
+/* ===== TITLE SCREEN ===== */
+#title-screen {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+}
+#title-screen::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: 50%;
+  width: 200%;
+  height: 200%;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at center top, rgba(212,165,116,0.06) 0%, transparent 60%);
+  pointer-events: none;
+}
+.title-logo {
+  font-family: var(--font-noir);
+  font-size: clamp(4rem, 12vw, 9rem);
+  letter-spacing: 0.4em;
+  color: var(--text-bright);
+  text-shadow: 0 0 40px rgba(212,165,116,0.15), 0 0 80px rgba(212,165,116,0.05);
+  margin-bottom: 0.2em;
+  user-select: none;
+  position: relative;
+}
+.title-subtitle {
+  font-family: var(--font-mono);
+  font-size: clamp(1rem, 2.5vw, 1.4rem);
+  color: var(--text-dim);
+  letter-spacing: 0.3em;
+  text-transform: lowercase;
+  font-style: italic;
+  margin-bottom: 4rem;
+}
+.case-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  max-width: 960px;
+  width: 100%;
+}
+.case-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  padding: 1.8rem;
+  cursor: pointer;
+  transition: all var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+.case-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 3px;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+.case-card:hover {
+  border-color: var(--border-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+}
+.case-card:hover::before { opacity: 1; }
+.case-card .difficulty {
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 0.6rem;
+}
+.case-card .difficulty.easy { color: #4a9b5a; }
+.case-card .difficulty.medium { color: var(--pressure-yellow); }
+.case-card .difficulty.hard { color: var(--pressure-red); }
+.case-card .case-title {
+  font-family: var(--font-noir);
+  font-size: 1.3rem;
+  color: var(--text-bright);
+  margin-bottom: 0.8rem;
+}
+.case-card .case-desc {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  line-height: 1.5;
+  margin-bottom: 0.8rem;
+}
+.case-card .suspect-count {
+  font-size: 0.75rem;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+}
+/* ===== BRIEFING SCREEN ===== */
+#briefing-screen {
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  padding: 2rem;
+  overflow-y: auto;
+}
+.briefing-container {
+  max-width: 800px;
+  width: 100%;
+}
+.briefing-header {
+  text-align: center;
+  margin-bottom: 2.5rem;
+}
+.briefing-header h1 {
+  font-family: var(--font-noir);
+  font-size: 2rem;
+  color: var(--text-bright);
+  letter-spacing: 0.15em;
+}
+.briefing-header .case-file-label {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+.briefing-section {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  padding: 1.5rem;
+  margin-bottom: 1.2rem;
+  animation: fadeIn 0.5s ease;
+}
+.briefing-section h3 {
+  font-family: var(--font-noir);
+  font-size: 0.85rem;
+  color: var(--accent);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.briefing-detail {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.4rem 0;
+  font-size: 0.9rem;
+}
+.briefing-detail .label { color: var(--text-dim); }
+.briefing-detail .value { color: var(--text-bright); text-align: right; }
+.suspect-lineup {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1.2rem;
+}
+.suspect-card-brief {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 1.2rem;
+  text-align: center;
+  transition: all var(--transition);
+}
+.suspect-card-brief:hover {
+  border-color: var(--border-hover);
+}
+.suspect-silhouette {
+  width: 80px;
+  height: 100px;
+  background: #1a1a1a;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 0.8rem;
+}
+.suspect-silhouette svg {
+  width: 50px;
+  height: 70px;
+  opacity: 0.3;
+}
+.suspect-card-brief .suspect-name {
+  font-family: var(--font-noir);
+  font-size: 1rem;
+  color: var(--text-bright);
+  margin-bottom: 0.4rem;
+}
+.suspect-card-brief .suspect-meta {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  line-height: 1.4;
+}
+.evidence-list { list-style: none; }
+.evidence-list li {
+  padding: 0.5rem 0;
+  font-size: 0.85rem;
+  border-bottom: 1px solid #1a1a1a;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.evidence-list li:last-child { border-bottom: none; }
+.evidence-list li .ev-icon { color: var(--accent); font-size: 0.75rem; }
+.evidence-list li.locked { color: var(--text-dim); font-style: italic; }
+.evidence-list li.locked .ev-icon { color: #444; }
+.btn-enter-room {
+  display: block;
+  width: 100%;
+  padding: 1.2rem;
+  margin-top: 1.5rem;
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-family: var(--font-noir);
+  font-size: 1.1rem;
+  letter-spacing: 0.2em;
+  cursor: pointer;
+  transition: all var(--transition);
+  text-transform: uppercase;
+}
+.btn-enter-room:hover {
+  background: var(--accent);
+  color: var(--bg);
+  box-shadow: 0 0 30px rgba(212,165,116,0.15);
+}
+/* ===== INTERROGATION SCREEN ===== */
+#interrogation-screen {
+  height: 100vh;
+  overflow: hidden;
+  flex-direction: column;
+}
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 1.2rem;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  z-index: 10;
+}
+.top-bar-left {
+  font-family: var(--font-noir);
+  font-size: 0.9rem;
+  color: var(--text-bright);
+  letter-spacing: 0.1em;
+}
+.top-bar-center {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  letter-spacing: 0.05em;
+}
+.top-bar-center .timer-value {
+  color: var(--text-bright);
+  font-weight: bold;
+}
+.top-bar-right {
+  display: flex;
+  gap: 0.6rem;
+}
+.btn-top-bar {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 0.4rem 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.btn-top-bar:hover {
+  border-color: var(--border-hover);
+  color: var(--text);
+}
+.btn-top-bar.accuse {
+  border-color: rgba(192,57,43,0.4);
+  color: var(--pressure-red);
+}
+.btn-top-bar.accuse:hover {
+  border-color: var(--pressure-red);
+  background: rgba(192,57,43,0.1);
+}
+.suspect-tabs {
+  display: flex;
+  background: var(--bg-panel-alt);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+.suspect-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.5rem;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+  position: relative;
+}
+.suspect-tab:hover {
+  color: var(--text);
+  background: rgba(255,255,255,0.02);
+}
+.suspect-tab.active {
+  color: var(--text-bright);
+  border-bottom-color: var(--accent);
+  background: rgba(212,165,116,0.04);
+}
+.suspect-tab .pressure-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transition: background-color 0.5s ease, box-shadow 0.5s ease;
+}
+.pressure-dot.blue { background: var(--pressure-blue); }
+.pressure-dot.yellow { background: var(--pressure-yellow); }
+.pressure-dot.orange { background: var(--pressure-orange); }
+.pressure-dot.red { background: var(--pressure-red); box-shadow: 0 0 6px var(--pressure-red); }
+.suspect-dropdown-wrap {
+  display: none;
+  padding: 0.5rem 1rem;
+  background: var(--bg-panel-alt);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.suspect-dropdown-wrap select {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-bright);
+  padding: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  outline: none;
+  cursor: pointer;
+}
+.suspect-dropdown-wrap select option { background: var(--bg-panel); }
+.interrogation-layout {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+.panel-left {
+  width: 25%;
+  min-width: 240px;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.panel-header {
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-noir);
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.evidence-panel {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.4rem;
+}
+.evidence-item {
+  padding: 0.6rem 0.7rem;
+  font-size: 0.78rem;
+  cursor: pointer;
+  border: 1px solid transparent;
+  margin-bottom: 2px;
+  transition: all var(--transition);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  position: relative;
+}
+.evidence-item:hover {
+  background: rgba(212,165,116,0.05);
+  border-color: var(--border);
+}
+.evidence-item.selected {
+  border-color: var(--accent);
+  background: rgba(212,165,116,0.08);
+}
+.evidence-item.locked {
+  color: var(--text-dim);
+  cursor: default;
+  font-style: italic;
+}
+.evidence-item.presented {
+  opacity: 0.5;
+}
+.evidence-item .ev-type-icon {
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  margin-top: 1px;
+}
+.evidence-item.locked .ev-type-icon { opacity: 0.4; }
+.evidence-item .ev-name { flex: 1; }
+.evidence-item.new-unlock {
+  animation: pulseGlow 1.5s ease-in-out 3;
+}
+.evidence-item .ev-check {
+  color: var(--text-dim);
+  font-size: 0.7rem;
+  margin-left: auto;
+}
+.panel-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+.panel-center.transitioning .conversation-area {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.suspect-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel-alt);
+  flex-shrink: 0;
+}
+.suspect-header .sh-name {
+  font-family: var(--font-noir);
+  font-size: 0.9rem;
+  color: var(--text-bright);
+  letter-spacing: 0.1em;
+}
+.suspect-header .sh-pressure {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.75rem;
+}
+.sh-pressure .pressure-label-mini {
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.65rem;
+}
+.sh-pressure .pressure-bar-mini-container {
+  width: 120px;
+  height: 8px;
+  background: #1a1a1a;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.sh-pressure .pressure-bar-mini {
+  height: 100%;
+  width: 0%;
+  background: var(--pressure-blue);
+  transition: width 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+              background-color 0.5s ease,
+              box-shadow 0.5s ease;
+}
+.sh-pressure .pressure-bar-mini.glow {
+  box-shadow: 0 0 8px currentColor;
+  animation: pressurePulse 1.5s ease-in-out infinite;
+}
+.sh-pressure .pressure-pct {
+  font-weight: bold;
+  min-width: 2.5em;
+  text-align: right;
+}
+@keyframes pressurePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+.conversation-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  transition: opacity 0.2s ease;
+}
+.msg {
+  max-width: 85%;
+  padding: 0.7rem 1rem;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  animation: msgFadeIn 0.3s ease;
+  position: relative;
+}
+@keyframes msgFadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.msg.suspect {
+  align-self: flex-start;
+  color: #d0d0d0;
+  background: rgba(255,255,255,0.02);
+  border-left: 2px solid var(--border-hover);
+}
+.msg.player {
+  align-self: flex-end;
+  color: var(--player-blue);
+  background: rgba(52,152,219,0.06);
+  border-right: 2px solid rgba(52,152,219,0.3);
+  text-align: right;
+}
+.msg.system {
+  align-self: center;
+  color: var(--system-dim);
+  font-style: italic;
+  font-size: 0.78rem;
+  text-align: center;
+  padding: 0.3rem 0.8rem;
+  max-width: 90%;
+}
+.msg .action-text {
+  color: var(--accent-glow);
+  font-style: italic;
+}
+.msg .timestamp {
+  display: block;
+  font-size: 0.63rem;
+  color: var(--text-dim);
+  margin-top: 0.3rem;
+  opacity: 0.6;
+}
+.msg .msg-label {
+  display: block;
+  font-size: 0.63rem;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 0.2rem;
+}
+.typewriter-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: var(--accent);
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  animation: blink 0.7s step-end infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+.presenting-badge {
+  display: none;
+  padding: 0.4rem 0.8rem;
+  margin: 0 1.2rem;
+  background: rgba(212,165,116,0.08);
+  border: 1px solid rgba(212,165,116,0.3);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  align-items: center;
+  gap: 0.5rem;
+}
+.presenting-badge.visible {
+  display: flex;
+}
+.presenting-badge .dismiss-evidence {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 0.9rem;
+  padding: 0 0.2rem;
+  margin-left: auto;
+}
+.presenting-badge .dismiss-evidence:hover { color: var(--text); }
+.input-area {
+  border-top: 1px solid var(--border);
+  padding: 0.8rem 1.2rem;
+  background: var(--bg-panel);
+  flex-shrink: 0;
+}
+.input-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+#player-input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-bright);
+  padding: 0.6rem 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color var(--transition);
+}
+#player-input:focus { border-color: var(--border-hover); }
+#player-input::placeholder { color: #444; }
+.btn-send {
+  background: var(--accent);
+  border: none;
+  color: var(--bg);
+  padding: 0.6rem 1rem;
+  font-family: var(--font-noir);
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.btn-send:hover { background: var(--accent-glow); }
+.btn-send:disabled { opacity: 0.4; cursor: not-allowed; }
+.action-buttons {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.btn-action {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 0.4rem 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: all var(--transition);
+  letter-spacing: 0.05em;
+}
+.btn-action:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.btn-action.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(212,165,116,0.08);
+}
+.panel-right {
+  width: 25%;
+  min-width: 240px;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.transcript-header {
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.transcript-search {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.35rem 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  outline: none;
+}
+.transcript-search:focus { border-color: var(--border-hover); }
+.transcript-search::placeholder { color: #444; }
+.transcript-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.6rem;
+  user-select: text;
+}
+.transcript-entry {
+  padding: 0.35rem 0.4rem;
+  font-size: 0.7rem;
+  border-bottom: 1px solid #151515;
+  line-height: 1.4;
+}
+.transcript-entry .t-time {
+  color: #444;
+  font-size: 0.63rem;
+}
+.transcript-entry .t-speaker {
+  color: var(--accent);
+  font-weight: bold;
+  font-size: 0.63rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.transcript-entry .t-text {
+  color: var(--text-dim);
+  display: block;
+  margin-top: 2px;
+}
+.transcript-entry.highlight {
+  background: rgba(212,165,116,0.08);
+}
+.use-against-bar {
+  display: none;
+  padding: 0.5rem 0.8rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-panel-alt);
+  flex-shrink: 0;
+}
+.use-against-bar.visible { display: block; }
+.btn-use-against {
+  width: 100%;
+  padding: 0.5rem;
+  background: rgba(212,165,116,0.1);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: all var(--transition);
+  letter-spacing: 0.05em;
+}
+.btn-use-against:hover {
+  background: rgba(212,165,116,0.2);
+}
+.suspect-picker-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+.suspect-picker-overlay.visible { display: flex; }
+.suspect-picker {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  padding: 1.5rem;
+  max-width: 400px;
+  width: 90%;
+}
+.suspect-picker h4 {
+  font-family: var(--font-noir);
+  font-size: 0.85rem;
+  color: var(--accent);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+.suspect-picker .quote-preview {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  font-style: italic;
+  padding: 0.6rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  margin-bottom: 1rem;
+  max-height: 80px;
+  overflow: hidden;
+}
+.suspect-picker-btn {
+  display: block;
+  width: 100%;
+  padding: 0.6rem;
+  margin-bottom: 0.4rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all var(--transition);
+  text-align: left;
+}
+.suspect-picker-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.suspect-picker-cancel {
+  display: block;
+  width: 100%;
+  padding: 0.5rem;
+  margin-top: 0.5rem;
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  cursor: pointer;
+  text-align: center;
+}
+.suspect-picker-cancel:hover { color: var(--text); }
+.notes-section {
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 180px;
+}
+.notes-header {
+  padding: 0.5rem 0.8rem;
+  font-family: var(--font-noir);
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+#player-notes {
+  flex: 1;
+  width: 100%;
+  background: var(--bg);
+  border: none;
+  color: var(--text-dim);
+  padding: 0.5rem 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  line-height: 1.5;
+  resize: none;
+  outline: none;
+}
+#player-notes::placeholder { color: #333; }
+/* ===== CASE BOARD MODAL ===== */
+.case-board-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 50;
+  overflow-y: auto;
+  padding: 2rem;
+}
+.case-board-overlay.visible { display: block; }
+.case-board {
+  max-width: 900px;
+  margin: 0 auto;
+}
+.case-board-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+}
+.case-board-header h2 {
+  font-family: var(--font-noir);
+  font-size: 1.5rem;
+  color: var(--text-bright);
+  letter-spacing: 0.15em;
+}
+.btn-close-board {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 0.4rem 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.btn-close-board:hover {
+  border-color: var(--text);
+  color: var(--text);
+}
+.cb-timeline {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  padding: 1.2rem;
+  margin-bottom: 1.5rem;
+}
+.cb-timeline h3 {
+  font-family: var(--font-noir);
+  font-size: 0.75rem;
+  color: var(--accent);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 0.8rem;
+}
+.timeline-track {
+  position: relative;
+  padding: 0.5rem 0;
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+}
+.timeline-event {
+  flex-shrink: 0;
+  padding: 0.6rem 0.8rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 0.72rem;
+  min-width: 150px;
+  position: relative;
+}
+.timeline-event .te-time {
+  color: var(--accent);
+  font-size: 0.65rem;
+  font-weight: bold;
+  margin-bottom: 0.3rem;
+  display: block;
+}
+.timeline-event .te-desc {
+  color: var(--text-dim);
+}
+.timeline-event.contradiction {
+  border-color: var(--pressure-red);
+  background: rgba(192,57,43,0.05);
+}
+.cb-evidence {
+  margin-bottom: 1.5rem;
+}
+.cb-evidence h3 {
+  font-family: var(--font-noir);
+  font-size: 0.75rem;
+  color: var(--accent);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 0.8rem;
+}
+.cb-evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.8rem;
+}
+.cb-evidence-card {
+  padding: 0.8rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+}
+.cb-evidence-card .cb-ev-type {
+  font-size: 0.6rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 0.3rem;
+}
+.cb-evidence-card .cb-ev-name {
+  color: var(--text-bright);
+  margin-bottom: 0.3rem;
+}
+.cb-evidence-card.type-physical .cb-ev-type { color: #7ea87e; }
+.cb-evidence-card.type-digital .cb-ev-type { color: #6a9fd8; }
+.cb-evidence-card.type-witness .cb-ev-type { color: #c9a856; }
+.cb-evidence-card.type-financial .cb-ev-type { color: #b87ec9; }
+.cb-evidence-card.type-forensic .cb-ev-type { color: #d88a6a; }
+.cb-suspects {
+  margin-bottom: 1.5rem;
+}
+.cb-suspects h3 {
+  font-family: var(--font-noir);
+  font-size: 0.75rem;
+  color: var(--accent);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 0.8rem;
+}
+.cb-suspect-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+.cb-suspect-col {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  padding: 1rem;
+}
+.cb-suspect-col .cb-sc-name {
+  font-family: var(--font-noir);
+  font-size: 0.85rem;
+  color: var(--text-bright);
+  margin-bottom: 0.6rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--border);
+}
+.cb-suspect-col .cb-sc-alibi {
+  font-size: 0.73rem;
+  color: var(--text-dim);
+  margin-bottom: 0.5rem;
+}
+.cb-suspect-col .cb-sc-alibi strong {
+  color: var(--text);
+}
+.cb-contradictions {
+  margin-bottom: 1.5rem;
+}
+.cb-contradictions h3 {
+  font-family: var(--font-noir);
+  font-size: 0.75rem;
+  color: var(--pressure-red);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 0.8rem;
+}
+.contradiction-item {
+  padding: 0.7rem;
+  background: rgba(192,57,43,0.05);
+  border: 1px solid rgba(192,57,43,0.3);
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text);
+}
+.contradiction-item .ci-label {
+  color: var(--pressure-red);
+  font-weight: bold;
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 0.3rem;
+}
+/* ===== ACCUSATION SCREEN ===== */
+#accusation-screen {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 2rem;
+  overflow-y: auto;
+}
+.accusation-container {
+  max-width: 600px;
+  width: 100%;
+}
+.accusation-container h2 {
+  font-family: var(--font-noir);
+  font-size: 1.8rem;
+  color: var(--pressure-red);
+  letter-spacing: 0.15em;
+  text-align: center;
+  margin-bottom: 0.5rem;
+}
+.accusation-container .acc-subtitle {
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  margin-bottom: 2rem;
+}
+.acc-field {
+  margin-bottom: 1.2rem;
+}
+.acc-field label {
+  display: block;
+  font-family: var(--font-noir);
+  font-size: 0.8rem;
+  color: var(--accent);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+.acc-suspect-options {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.acc-suspect-btn {
+  flex: 1;
+  min-width: 140px;
+  padding: 0.8rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all var(--transition);
+  text-align: center;
+}
+.acc-suspect-btn:hover { border-color: var(--border-hover); }
+.acc-suspect-btn.selected {
+  border-color: var(--pressure-red);
+  color: var(--pressure-red);
+  background: rgba(192,57,43,0.08);
+}
+.acc-text-input {
+  width: 100%;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  color: var(--text-bright);
+  padding: 0.7rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color var(--transition);
+}
+.acc-text-input:focus { border-color: var(--pressure-red); }
+.acc-text-input::placeholder { color: #444; }
+.acc-evidence-checks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+.acc-evidence-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: color var(--transition);
+}
+.acc-evidence-check:hover { color: var(--text); }
+.acc-evidence-check input[type="checkbox"] {
+  accent-color: var(--pressure-red);
+  cursor: pointer;
+}
+.btn-submit-accusation {
+  display: block;
+  width: 100%;
+  margin-top: 1.5rem;
+  padding: 1rem;
+  background: var(--pressure-red);
+  border: none;
+  color: var(--text-bright);
+  font-family: var(--font-noir);
+  font-size: 1rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.btn-submit-accusation:hover {
+  background: #d14040;
+  box-shadow: 0 0 30px rgba(192,57,43,0.3);
+}
+.btn-submit-accusation:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-back-to-room {
+  display: block;
+  width: 100%;
+  margin-top: 0.6rem;
+  padding: 0.7rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all var(--transition);
+  text-align: center;
+}
+.btn-back-to-room:hover { border-color: var(--border-hover); color: var(--text); }
+.confirm-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.8);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+}
+.confirm-overlay.visible { display: flex; }
+.confirm-box {
+  background: var(--bg-panel);
+  border: 1px solid var(--pressure-red);
+  padding: 2rem;
+  max-width: 420px;
+  width: 90%;
+  text-align: center;
+}
+.confirm-box h3 {
+  font-family: var(--font-noir);
+  color: var(--pressure-red);
+  font-size: 1.1rem;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.8rem;
+}
+.confirm-box p {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  margin-bottom: 1.5rem;
+}
+.confirm-actions {
+  display: flex;
+  gap: 0.6rem;
+}
+.confirm-yes {
+  flex: 1;
+  padding: 0.7rem;
+  background: var(--pressure-red);
+  border: none;
+  color: var(--text-bright);
+  font-family: var(--font-noir);
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.confirm-yes:hover { background: #d14040; }
+.confirm-no {
+  flex: 1;
+  padding: 0.7rem;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.confirm-no:hover { border-color: var(--text); color: var(--text); }
+/* ===== RESULTS SCREEN ===== */
+#results-screen {
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  padding: 2rem;
+  overflow-y: auto;
+}
+.results-container {
+  max-width: 700px;
+  width: 100%;
+}
+.grade-display {
+  text-align: center;
+  margin: 2rem 0 1.5rem;
+}
+.grade-letter {
+  font-family: var(--font-noir);
+  font-size: clamp(5rem, 15vw, 10rem);
+  line-height: 1;
+  text-shadow: 0 0 40px currentColor;
+}
+.grade-letter.grade-s { color: #daa520; }
+.grade-letter.grade-a { color: #4a9b5a; }
+.grade-letter.grade-b { color: var(--player-blue); }
+.grade-letter.grade-c { color: var(--pressure-yellow); }
+.grade-letter.grade-d { color: var(--pressure-orange); }
+.grade-letter.grade-f { color: var(--pressure-red); }
+.grade-label {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-top: 0.5rem;
+}
+.accusation-result {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+.accusation-result .ar-icon {
+  font-size: 3rem;
+  margin-bottom: 0.5rem;
+}
+.accusation-result .ar-text {
+  font-family: var(--font-noir);
+  font-size: 1.1rem;
+  letter-spacing: 0.1em;
+}
+.accusation-result.correct .ar-text { color: #4a9b5a; }
+.accusation-result.wrong .ar-text { color: var(--pressure-red); }
+.results-breakdown {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+  margin-bottom: 2rem;
+}
+.rb-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 1rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.rb-item .rb-label { color: var(--text-dim); }
+.rb-item .rb-value.correct { color: #4a9b5a; }
+.rb-item .rb-value.wrong { color: var(--pressure-red); }
+.results-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 2rem;
+}
+.stat-box {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  padding: 1rem;
+  text-align: center;
+}
+.stat-box .stat-value {
+  font-family: var(--font-noir);
+  font-size: 1.6rem;
+  color: var(--text-bright);
+  display: block;
+}
+.stat-box .stat-label {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-top: 0.2rem;
+}
+.truth-section {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+.truth-section h3 {
+  font-family: var(--font-noir);
+  font-size: 1rem;
+  color: var(--accent);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.truth-section p {
+  font-size: 0.88rem;
+  color: var(--text);
+  line-height: 1.7;
+}
+.btn-play-again {
+  display: block;
+  width: 100%;
+  padding: 1rem;
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-family: var(--font-noir);
+  font-size: 1rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.btn-play-again:hover {
+  background: var(--accent);
+  color: var(--bg);
+}
+/* ===== LOADING ===== */
+.loading-dots {
+  display: inline-flex;
+  gap: 4px;
+  padding: 0.5rem 0;
+}
+.loading-dots span {
+  width: 6px;
+  height: 6px;
+  background: var(--text-dim);
+  border-radius: 50%;
+  animation: dotPulse 1.4s ease-in-out infinite;
+}
+.loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dotPulse {
+  0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1); }
+}
+/* ===== MOBILE TABS (interrogation sub-panels) ===== */
+.mobile-panel-tabs {
+  display: none;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+  flex-shrink: 0;
+}
+.mobile-panel-tab {
+  flex: 1;
+  padding: 0.6rem;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.mobile-panel-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1024px) {
+  .panel-left, .panel-right {
+    display: none;
+  }
+  .panel-left.mobile-visible,
+  .panel-right.mobile-visible {
+    display: flex;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    z-index: 10;
+  }
+  .panel-center.mobile-hidden {
+    display: none;
+  }
+  .mobile-panel-tabs {
+    display: flex;
+  }
+  .suspect-tabs {
+    display: none;
+  }
+  .suspect-dropdown-wrap {
+    display: block;
+  }
+  .interrogation-layout {
+    flex-direction: column;
+    position: relative;
+  }
+  .panel-left, .panel-right {
+    min-width: unset;
+    width: 100%;
+  }
+}
+@media (max-width: 768px) {
+  .case-cards { grid-template-columns: 1fr; }
+  .suspect-lineup { grid-template-columns: 1fr; }
+  .title-logo { letter-spacing: 0.2em; }
+  .action-buttons { gap: 0.3rem; }
+  .btn-action { padding: 0.35rem 0.5rem; font-size: 0.68rem; }
+  .top-bar { flex-wrap: wrap; gap: 0.4rem; }
+  .top-bar-left { font-size: 0.8rem; }
+  .acc-evidence-checks { grid-template-columns: 1fr; }
+  .results-breakdown { grid-template-columns: 1fr; }
+  .cb-suspect-columns { grid-template-columns: 1fr; }
+  .cb-evidence-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+<!-- ============================================================
+     SCREEN 1: TITLE
+     ============================================================ -->
+<div id="title-screen" class="screen active">
+  <div class="title-logo">ALIBI</div>
+  <div class="title-subtitle">Break their story.</div>
+  <div class="case-cards" id="case-cards"></div>
+</div>
+<!-- ============================================================
+     SCREEN 2: BRIEFING
+     ============================================================ -->
+<div id="briefing-screen" class="screen">
+  <div class="briefing-container">
+    <div class="briefing-header">
+      <div class="case-file-label">Case File</div>
+      <h1 id="briefing-title"></h1>
+    </div>
+    <div class="briefing-section">
+      <h3>Crime Scene</h3>
+      <div id="b-crime-scene" style="font-size:0.88rem; color:var(--text-dim); line-height:1.6;"></div>
+    </div>
+    <div class="briefing-section">
+      <h3>Victim</h3>
+      <div class="briefing-detail"><span class="label">Name</span><span class="value" id="b-victim"></span></div>
+      <div class="briefing-detail"><span class="label">Cause of Death</span><span class="value" id="b-cause"></span></div>
+      <div class="briefing-detail"><span class="label">Location</span><span class="value" id="b-location"></span></div>
+      <div class="briefing-detail"><span class="label">Time</span><span class="value" id="b-time"></span></div>
+    </div>
+    <div class="briefing-section">
+      <h3>Suspects</h3>
+      <div class="suspect-lineup" id="b-suspect-lineup"></div>
+    </div>
+    <div class="briefing-section">
+      <h3>Available Evidence</h3>
+      <ul class="evidence-list" id="b-evidence-list"></ul>
+    </div>
+    <button class="btn-enter-room" id="btn-enter-room">Begin Investigation</button>
+  </div>
+</div>
+<!-- ============================================================
+     SCREEN 3: INTERROGATION ROOM
+     ============================================================ -->
+<div id="interrogation-screen" class="screen">
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="top-bar-left" id="top-bar-title"></div>
+    <div class="top-bar-center">
+      <span class="timer-value" id="timer-display">00:00</span>
+    </div>
+    <div class="top-bar-right">
+      <button class="btn-top-bar" id="btn-case-board">Case Board</button>
+      <button class="btn-top-bar accuse" id="btn-accuse">Accuse</button>
+    </div>
+  </div>
+  <!-- Suspect Tabs (desktop) -->
+  <div class="suspect-tabs" id="suspect-tabs"></div>
+  <!-- Suspect Dropdown (mobile) -->
+  <div class="suspect-dropdown-wrap" id="suspect-dropdown-wrap">
+    <select id="suspect-dropdown"></select>
+  </div>
+  <!-- Mobile panel tabs -->
+  <div class="mobile-panel-tabs" id="mobile-panel-tabs">
+    <button class="mobile-panel-tab active" data-panel="center">Chat</button>
+    <button class="mobile-panel-tab" data-panel="left">Evidence</button>
+    <button class="mobile-panel-tab" data-panel="right">Transcript</button>
+  </div>
+  <div class="interrogation-layout">
+    <!-- Left Panel: Evidence -->
+    <div class="panel-left" id="panel-left">
+      <div class="panel-header">
+        <span>Evidence</span>
+      </div>
+      <div class="evidence-panel" id="evidence-panel"></div>
+    </div>
+    <!-- Center Panel: Conversation -->
+    <div class="panel-center" id="panel-center">
+      <div class="suspect-header">
+        <span class="sh-name" id="sh-name"></span>
+        <div class="sh-pressure">
+          <span class="pressure-label-mini">Pressure</span>
+          <div class="pressure-bar-mini-container">
+            <div class="pressure-bar-mini" id="pressure-bar"></div>
+          </div>
+          <span class="pressure-pct" id="pressure-value">0%</span>
+        </div>
+      </div>
+      <div class="conversation-area" id="conversation-area"></div>
+      <div class="presenting-badge" id="presenting-badge">
+        <span>Presenting:</span>
+        <strong id="presenting-name"></strong>
+        <button class="dismiss-evidence" id="dismiss-evidence">&times;</button>
+      </div>
+      <div class="input-area">
+        <div class="input-row">
+          <input type="text" id="player-input" placeholder="Ask a question..." autocomplete="off" />
+          <button class="btn-send" id="btn-send">SEND</button>
+        </div>
+        <div class="action-buttons">
+          <button class="btn-action" id="btn-silence">Stay Silent</button>
+          <button class="btn-action" id="btn-bluff">Bluff</button>
+        </div>
+      </div>
+    </div>
+    <!-- Right Panel: Transcript & Notes -->
+    <div class="panel-right" id="panel-right">
+      <div class="panel-header"><span>Transcript</span></div>
+      <div class="transcript-header">
+        <input type="text" class="transcript-search" id="transcript-search" placeholder="Search transcript..." />
+      </div>
+      <div class="transcript-area" id="transcript-area"></div>
+      <div class="use-against-bar" id="use-against-bar">
+        <button class="btn-use-against" id="btn-use-against">Use Against Another Suspect</button>
+      </div>
+      <div class="notes-section">
+        <div class="notes-header">Notes</div>
+        <textarea id="player-notes" placeholder="Your notes..." rows="4"></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Case Board Overlay -->
+<div class="case-board-overlay" id="case-board-overlay">
+  <div class="case-board" id="case-board-content"></div>
+</div>
+<!-- Suspect Picker Overlay (for quoting) -->
+<div class="suspect-picker-overlay" id="suspect-picker-overlay">
+  <div class="suspect-picker" id="suspect-picker"></div>
+</div>
+<!-- ============================================================
+     SCREEN 4: ACCUSATION
+     ============================================================ -->
+<div id="accusation-screen" class="screen">
+  <div class="accusation-container">
+    <h2>ACCUSATION</h2>
+    <p class="acc-subtitle">Who committed the murder?</p>
+    <div class="acc-field">
+      <label>The Killer</label>
+      <div class="acc-suspect-options" id="acc-suspect-options"></div>
+    </div>
+    <div class="acc-field">
+      <label>Motive</label>
+      <input type="text" class="acc-text-input" id="acc-motive" placeholder="What was the motive?" />
+    </div>
+    <div class="acc-field">
+      <label>Method</label>
+      <input type="text" class="acc-text-input" id="acc-method" placeholder="How was the murder committed?" />
+    </div>
+    <div class="acc-field">
+      <label>Supporting Evidence</label>
+      <div class="acc-evidence-checks" id="acc-evidence-checks"></div>
+    </div>
+    <button class="btn-submit-accusation" id="btn-submit-accusation">Submit Accusation</button>
+    <button class="btn-back-to-room" id="btn-back-to-room">Back to Investigation</button>
+  </div>
+</div>
+<!-- Accusation Confirmation -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <h3>Final Answer</h3>
+    <p>This is your final accusation. Are you sure?</p>
+    <div class="confirm-actions">
+      <button class="confirm-yes" id="confirm-yes">Submit</button>
+      <button class="confirm-no" id="confirm-no">Go Back</button>
+    </div>
+  </div>
+</div>
+<!-- ============================================================
+     SCREEN 5: RESULTS
+     ============================================================ -->
+<div id="results-screen" class="screen">
+  <div class="results-container">
+    <div class="grade-display">
+      <div class="grade-letter" id="result-grade">B</div>
+      <div class="grade-label" id="result-grade-label">Good Detective Work</div>
+    </div>
+    <div class="accusation-result" id="accusation-result"></div>
+    <div class="results-breakdown" id="results-breakdown"></div>
+    <div class="results-stats" id="results-stats"></div>
+    <div class="truth-section">
+      <h3>The Truth</h3>
+      <p id="result-truth"></p>
+    </div>
+    <button class="btn-play-again" id="btn-play-again">Play Another Case</button>
+  </div>
+</div>
+<script>
+/* ===== ALIBI v2 — Multi-Suspect Interrogation Game ===== */
+(function() {
+  'use strict';
+  // ----- Evidence type icons -----
+  const EV_ICONS = {
+    physical: '\u{1F50D}',
+    digital: '\u{1F4BB}',
+    witness: '\u{1F441}',
+    financial: '\u{1F4B0}',
+    forensic: '\u{1F9EA}',
+    document: '\u{1F4C4}',
+    default: '\u{25C6}',
+  };
+  // ----- Game State -----
+  const gameState = {
+    sessionId: null,
+    caseData: null,
+    currentSuspectId: null,
+    conversations: {},
+    pressures: {},
+    scrollPositions: {},
+    unlockedEvidence: [],
+    presentedEvidence: {},
+    contradictionsFound: [],
+    notes: '',
+    selectedEvidence: null,
+    startTime: null,
+    timerInterval: null,
+    statusPollInterval: null,
+    isTyping: false,
+    questionsPerSuspect: {},
+  };
+  // ----- Sample Cases -----
+  const sampleCases = [
+    {
+      id: 'case-001',
+      title: 'The Midnight Gallery',
+      difficulty: 'medium',
+      description: 'A renowned art dealer found dead among shattered sculptures. Two suspects with motive, no clear alibi.',
+      crimeScene: 'The body of Marcus Chen was discovered at 11:52 PM by a security guard during his rounds. Chen lay face-down in the west wing of Galleria Noir, surrounded by fragments of a marble sculpture titled "The Reckoning." The gallery alarm system had been disabled at 10:15 PM. A half-empty glass of bourbon sat on his desk in the back office.',
+      victim: { name: 'Marcus Chen', cause: 'Blunt force trauma', location: 'Galleria Noir, Downtown', time: 'March 14, approx. 11:45 PM' },
+      suspects: [
+        { id: 's1', name: 'Diana Voss', age: 38, occupation: 'Art Dealer / Co-Owner', relationship: 'Business partner', alibi: 'Claims she was home watching television all evening.' },
+        { id: 's2', name: 'Tomasz Krol', age: 45, occupation: 'Sculptor', relationship: 'Featured artist', alibi: 'Says he was at a bar across town until closing.' },
+      ],
+      evidence: [
+        { id: 'ev-1', name: 'Security camera footage (lobby)', type: 'digital', locked: false },
+        { id: 'ev-2', name: 'Victim\'s phone records', type: 'digital', locked: false },
+        { id: 'ev-3', name: 'Insurance policy documents', type: 'financial', locked: false },
+        { id: 'ev-4', name: 'Witness statement — janitor', type: 'witness', locked: true },
+        { id: 'ev-5', name: 'Forensic report — fingerprints', type: 'forensic', locked: true },
+        { id: 'ev-6', name: 'Bank transaction records', type: 'financial', locked: true },
+        { id: 'ev-7', name: 'Broken sculpture fragment', type: 'physical', locked: false },
+      ],
+      timeline: [
+        { time: '10:15 PM', desc: 'Gallery alarm system disabled' },
+        { time: '10:30 PM', desc: 'Victim seen in back office (lobby camera)' },
+        { time: '11:20 PM', desc: 'Loud crash reported by neighbor' },
+        { time: '11:45 PM', desc: 'Estimated time of death' },
+        { time: '11:52 PM', desc: 'Body discovered by security guard' },
+      ],
+      truth: 'Diana Voss orchestrated the murder to collect on a $2 million insurance policy she had secretly taken out on Marcus Chen. Security footage showed her car in the gallery parking lot at 11:30 PM, contradicting her alibi. The shattered sculpture was used as the murder weapon, and her fingerprints were found on the base.',
+      killer: 's1',
+    },
+    {
+      id: 'case-002',
+      title: 'Poison at the Ritz',
+      difficulty: 'medium',
+      description: 'A tech mogul collapses at a charity gala. The chef and the ex-wife both had reason to want him dead.',
+      crimeScene: 'Alexander Pryce collapsed at Table 7 during the main course of the annual Hargrove Foundation Charity Gala. Guests reported he clutched his throat, knocked over his wine glass, and fell from his chair. Emergency services arrived in 8 minutes but Pryce was pronounced dead at the scene. The venue was immediately sealed.',
+      victim: { name: 'Alexander Pryce', cause: 'Cyanide poisoning', location: 'The Ritz Grand Ballroom', time: 'March 10, 9:30 PM' },
+      suspects: [
+        { id: 's1', name: 'Jean-Luc Moreau', age: 52, occupation: 'Head Chef', relationship: 'Catering provider', alibi: 'Was in the kitchen the entire evening, seen by multiple staff.' },
+        { id: 's2', name: 'Catherine Pryce', age: 44, occupation: 'Art Curator', relationship: 'Ex-wife', alibi: 'Was seated at Table 3, two tables away.' },
+        { id: 's3', name: 'Derek Huang', age: 36, occupation: 'Software Engineer', relationship: 'Former CTO (fired)', alibi: 'Claims he arrived late and was in the lobby bar.' },
+      ],
+      evidence: [
+        { id: 'ev-1', name: 'Gala guest list', type: 'document', locked: false },
+        { id: 'ev-2', name: 'Kitchen supply invoices', type: 'financial', locked: false },
+        { id: 'ev-3', name: 'Victim\'s wine glass (traces)', type: 'forensic', locked: true },
+        { id: 'ev-4', name: 'Text messages — suspect phones', type: 'digital', locked: true },
+        { id: 'ev-5', name: 'Staff shift schedule', type: 'document', locked: false },
+        { id: 'ev-6', name: 'Autopsy toxicology report', type: 'forensic', locked: true },
+        { id: 'ev-7', name: 'Lobby bar security footage', type: 'digital', locked: false },
+        { id: 'ev-8', name: 'Divorce settlement documents', type: 'financial', locked: true },
+      ],
+      timeline: [
+        { time: '7:00 PM', desc: 'Gala doors open' },
+        { time: '7:45 PM', desc: 'Victim arrives, seated at Table 7' },
+        { time: '8:30 PM', desc: 'First course served' },
+        { time: '9:15 PM', desc: 'Main course served' },
+        { time: '9:28 PM', desc: 'Victim begins eating main course' },
+        { time: '9:31 PM', desc: 'Victim collapses' },
+        { time: '9:39 PM', desc: 'Paramedics arrive, victim pronounced dead' },
+      ],
+      truth: 'Jean-Luc Moreau did poison Alexander Pryce, but not alone. He was coerced by Pryce\'s business rival, who threatened to expose Moreau\'s forged culinary credentials. The cyanide was dissolved in a specially prepared wine reduction served exclusively to the victim\'s table. Derek Huang was the go-between who delivered the poison to Moreau.',
+      killer: 's1',
+    },
+    {
+      id: 'case-003',
+      title: 'The Vanishing Witness',
+      difficulty: 'hard',
+      description: 'A key witness in a corruption trial is found dead in a locked hotel room. The defense attorney and the victim\'s handler both had motive.',
+      crimeScene: 'Housekeeping discovered Sarah Blackwell unresponsive in Room 714 of Hotel Majestic at 10:15 AM. The door was locked from the inside with the security chain engaged. The window was closed and locked. No signs of forced entry. A half-eaten room service meal sat on the desk, ordered at 11:30 PM the previous night.',
+      victim: { name: 'Sarah Blackwell', cause: 'Asphyxiation', location: 'Hotel Majestic, Room 714', time: 'March 12, approx. 2:00 AM' },
+      suspects: [
+        { id: 's1', name: 'Robert Hale, Esq.', age: 61, occupation: 'Defense Attorney', relationship: 'Opposing counsel in trial', alibi: 'Claims he was at his office until midnight, then drove home.' },
+        { id: 's2', name: 'Agent Lisa Park', age: 39, occupation: 'FBI Handler', relationship: 'Witness protection handler', alibi: 'Says she was at the field office, logged into the system until 1 AM.' },
+      ],
+      evidence: [
+        { id: 'ev-1', name: 'Hotel keycard access logs', type: 'digital', locked: false },
+        { id: 'ev-2', name: 'Victim\'s laptop (encrypted)', type: 'digital', locked: true },
+        { id: 'ev-3', name: 'Parking garage CCTV', type: 'digital', locked: false },
+        { id: 'ev-4', name: 'Room service records', type: 'document', locked: false },
+        { id: 'ev-5', name: 'Phone GPS data — Hale', type: 'digital', locked: true },
+        { id: 'ev-6', name: 'Autopsy report', type: 'forensic', locked: true },
+        { id: 'ev-7', name: 'FBI field office entry logs', type: 'document', locked: true },
+        { id: 'ev-8', name: 'Connecting room 716 records', type: 'document', locked: true },
+      ],
+      timeline: [
+        { time: '8:00 PM', desc: 'Blackwell checks into Room 714' },
+        { time: '9:30 PM', desc: 'Blackwell calls handler (2 min call)' },
+        { time: '11:30 PM', desc: 'Room service delivered' },
+        { time: '12:15 AM', desc: 'Unknown keycard access on floor 7' },
+        { time: '2:00 AM', desc: 'Estimated time of death' },
+        { time: '10:15 AM', desc: 'Body discovered by housekeeping' },
+      ],
+      truth: 'Robert Hale hired a professional to eliminate Sarah Blackwell. The hotel keycard logs showed a duplicate card was used at 2 AM. Hale\'s phone GPS data placed him near the hotel despite his alibi. The "locked room" was staged — the killer entered and exited through connecting Room 716, which was booked under a false name paid for by Hale\'s firm.',
+      killer: 's1',
+    },
+  ];
+  // ----- Fallback responses -----
+  const fallbackResponses = {
+    default: [
+      `*shifts uncomfortably* I don't know what you want me to say. I was where I said I was.`,
+      `*sighs* You're wasting your time. I had nothing to do with this.`,
+      `That's... not something I can answer. I wasn't there.`,
+      `*rubs temples* Look, I've been cooperative. What more do you want?`,
+      `I don't see how that's relevant to anything.`,
+      `*looks away* I told you everything already. Check my statement.`,
+      `*leans forward* Are you trying to catch me in something? Because there's nothing to catch.`,
+      `*pauses for a long moment* ...No comment.`,
+    ],
+    silence: [
+      `*stares back* ...Fine. Two can play that game. *crosses arms and waits*`,
+      `*shifts in chair nervously* Why are you looking at me like that? Say something.`,
+      `*laughs nervously* The silent treatment? Really? That's your strategy?`,
+    ],
+    bluff: [
+      `*eyes widen briefly before composing themselves* That's... where did you hear that? That's not— I mean, I don't know what you're talking about.`,
+      `*swallows hard* You're bluffing. There's no way you have that information.`,
+      `*goes very still* ...Who told you that?`,
+    ],
+    evidence: [
+      `*glances at the evidence* Okay, so you have that. What does it prove? Nothing.`,
+      `*visibly uncomfortable* I can explain that. It's not what it looks like.`,
+      `*hands begin to shake slightly* Where did you get that? That's— there must be some mistake.`,
+    ],
+    quote: [
+      `*jaw tightens* They said WHAT? That's a complete lie. They're trying to pin this on me.`,
+      `*leans back, visibly rattled* I... that's taken out of context. They don't know what they're talking about.`,
+      `*slams hand on table* That's their word against mine. And I know which one of us is telling the truth.`,
+    ],
+  };
+  // ----- API Layer -----
+  const API_BASE = '/api';
+  async function apiCall(endpoint, method, body) {
+    try {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      const resp = await fetch(`${API_BASE}${endpoint}`, opts);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const ct = resp.headers.get('content-type') || '';
+      if (ct.includes('text/event-stream')) return { stream: resp.body, type: 'sse' };
+      return { data: await resp.json(), type: 'json' };
+    } catch (e) {
+      console.warn(`API ${endpoint} failed:`, e.message);
+      return null;
+    }
+  }
+  // ----- Screen Navigation -----
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const el = document.getElementById(id);
+    if (el) el.classList.add('active');
+  }
+  // ----- Toast Notifications -----
+  function showToast(msg) {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = msg;
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 4000);
+  }
+  // ----- Utilities -----
+  function escapeHtml(text) {
+    const d = document.createElement('div');
+    d.textContent = text;
+    return d.innerHTML;
+  }
+  function parseActionText(text) {
+    return text.replace(/\*([^*]+)\*/g, '<span class="action-text">$1</span>');
+  }
+  function getTimestamp() {
+    return new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  }
+  function formatElapsed(ms) {
+    const s = Math.floor(ms / 1000);
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+  }
+  function getPressureColor(val) {
+    if (val < 30) return 'blue';
+    if (val < 60) return 'yellow';
+    if (val < 80) return 'orange';
+    return 'red';
+  }
+  function getPressureCSSColor(val) {
+    if (val < 30) return 'var(--pressure-blue)';
+    if (val < 60) return 'var(--pressure-yellow)';
+    if (val < 80) return 'var(--pressure-orange)';
+    return 'var(--pressure-red)';
+  }
+  function getEvIcon(type) {
+    return EV_ICONS[type] || EV_ICONS.default;
+  }
+  function getCurrentSuspect() {
+    if (!gameState.caseData) return null;
+    return gameState.caseData.suspects.find(s => s.id === gameState.currentSuspectId);
+  }
+  // ----- Title Screen -----
+  function renderCaseCards() {
+    const container = document.getElementById('case-cards');
+    container.innerHTML = '';
+    sampleCases.forEach(c => {
+      const card = document.createElement('div');
+      card.className = 'case-card';
+      card.innerHTML = `
+        <div class="difficulty ${c.difficulty}">${c.difficulty}</div>
+        <div class="case-title">${escapeHtml(c.title)}</div>
+        <div class="case-desc">${escapeHtml(c.description)}</div>
+        <div class="suspect-count">${c.suspects.length} suspects</div>
+      `;
+      card.addEventListener('click', () => selectCase(c));
+      container.appendChild(card);
+    });
+  }
+  // ----- Briefing Screen -----
+  function selectCase(caseData) {
+    gameState.caseData = JSON.parse(JSON.stringify(caseData));
+    document.getElementById('briefing-title').textContent = caseData.title;
+    document.getElementById('b-crime-scene').textContent = caseData.crimeScene;
+    document.getElementById('b-victim').textContent = caseData.victim.name;
+    document.getElementById('b-cause').textContent = caseData.victim.cause;
+    document.getElementById('b-location').textContent = caseData.victim.location;
+    document.getElementById('b-time').textContent = caseData.victim.time;
+    // Suspect lineup
+    const lineup = document.getElementById('b-suspect-lineup');
+    lineup.innerHTML = '';
+    caseData.suspects.forEach(s => {
+      const card = document.createElement('div');
+      card.className = 'suspect-card-brief';
+      card.innerHTML = `
+        <div class="suspect-silhouette">
+          <svg viewBox="0 0 60 80" fill="currentColor">
+            <ellipse cx="30" cy="22" rx="15" ry="18"/>
+            <path d="M5 80 Q5 50 30 45 Q55 50 55 80 Z"/>
+          </svg>
+        </div>
+        <div class="suspect-name">${escapeHtml(s.name)}</div>
+        <div class="suspect-meta">Age ${s.age} &mdash; ${escapeHtml(s.occupation)}<br/>${escapeHtml(s.relationship)}</div>
+      `;
+      lineup.appendChild(card);
+    });
+    // Evidence
+    const evidList = document.getElementById('b-evidence-list');
+    evidList.innerHTML = '';
+    caseData.evidence.forEach(ev => {
+      const li = document.createElement('li');
+      li.className = ev.locked ? 'locked' : '';
+      const icon = ev.locked ? '\u{1F512}' : getEvIcon(ev.type);
+      li.innerHTML = `<span class="ev-icon">${icon}</span> ${ev.locked ? '[CLASSIFIED] ' : ''}${escapeHtml(ev.name)}`;
+      evidList.appendChild(li);
+    });
+    showScreen('briefing-screen');
+  }
+  // ----- Enter Investigation -----
+  async function enterInvestigation() {
+    const cd = gameState.caseData;
+    gameState.startTime = Date.now();
+    gameState.currentSuspectId = cd.suspects[0].id;
+    gameState.conversations = {};
+    gameState.pressures = {};
+    gameState.scrollPositions = {};
+    gameState.presentedEvidence = {};
+    gameState.questionsPerSuspect = {};
+    gameState.contradictionsFound = [];
+    gameState.notes = '';
+    gameState.selectedEvidence = null;
+    gameState.isTyping = false;
+    gameState.unlockedEvidence = cd.evidence.filter(e => !e.locked).map(e => e.id);
+    cd.suspects.forEach(s => {
+      gameState.conversations[s.id] = [];
+      gameState.pressures[s.id] = 0;
+      gameState.scrollPositions[s.id] = 0;
+      gameState.presentedEvidence[s.id] = [];
+      gameState.questionsPerSuspect[s.id] = 0;
+    });
+    // Try API
+    const result = await apiCall('/start', 'POST', { caseId: cd.id });
+    if (result && result.data && result.data.sessionId) {
+      gameState.sessionId = result.data.sessionId;
+      if (result.data.evidence) {
+        // Merge evidence state from server
+        result.data.evidence.forEach(se => {
+          const local = cd.evidence.find(e => e.id === se.id);
+          if (local) local.locked = se.locked;
+        });
+        gameState.unlockedEvidence = cd.evidence.filter(e => !e.locked).map(e => e.id);
+      }
+    } else {
+      gameState.sessionId = 'local-' + Date.now();
+    }
+    showScreen('interrogation-screen');
+    document.getElementById('top-bar-title').textContent = cd.title;
+    document.getElementById('player-notes').value = '';
+    buildSuspectTabs();
+    renderEvidencePanel();
+    switchToSuspect(gameState.currentSuspectId, true);
+    // Start timer
+    if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+    gameState.timerInterval = setInterval(updateTimer, 1000);
+    updateTimer();
+    // Start status polling
+    if (gameState.statusPollInterval) clearInterval(gameState.statusPollInterval);
+    gameState.statusPollInterval = setInterval(pollStatus, 30000);
+  }
+  function updateTimer() {
+    const elapsed = Date.now() - gameState.startTime;
+    document.getElementById('timer-display').textContent = formatElapsed(elapsed);
+  }
+  async function pollStatus() {
+    if (!gameState.sessionId || gameState.sessionId.startsWith('local-')) return;
+    const result = await apiCall(`/status/${gameState.sessionId}`, 'GET');
+    if (result && result.data) {
+      if (result.data.unlockedEvidence) {
+        result.data.unlockedEvidence.forEach(evId => unlockEvidence(evId));
+      }
+      if (result.data.pressures) {
+        for (const [sid, val] of Object.entries(result.data.pressures)) {
+          gameState.pressures[sid] = val;
+        }
+        updatePressureDisplay();
+        updateSuspectTabDots();
+      }
+    }
+  }
+  // ----- Suspect Tabs -----
+  function buildSuspectTabs() {
+    const cd = gameState.caseData;
+    const tabContainer = document.getElementById('suspect-tabs');
+    const dropdown = document.getElementById('suspect-dropdown');
+    tabContainer.innerHTML = '';
+    dropdown.innerHTML = '';
+    cd.suspects.forEach(s => {
+      // Desktop tab
+      const tab = document.createElement('button');
+      tab.className = 'suspect-tab' + (s.id === gameState.currentSuspectId ? ' active' : '');
+      tab.dataset.suspectId = s.id;
+      const dotColor = getPressureColor(gameState.pressures[s.id] || 0);
+      tab.innerHTML = `<span class="pressure-dot ${dotColor}"></span> ${escapeHtml(s.name)}`;
+      tab.addEventListener('click', () => switchToSuspect(s.id));
+      tabContainer.appendChild(tab);
+      // Mobile dropdown option
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = s.name;
+      if (s.id === gameState.currentSuspectId) opt.selected = true;
+      dropdown.appendChild(opt);
+    });
+  }
+  function updateSuspectTabDots() {
+    document.querySelectorAll('.suspect-tab').forEach(tab => {
+      const sid = tab.dataset.suspectId;
+      const dot = tab.querySelector('.pressure-dot');
+      if (dot && sid) {
+        dot.className = 'pressure-dot ' + getPressureColor(gameState.pressures[sid] || 0);
+      }
+    });
+  }
+  function switchToSuspect(suspectId, isFirst) {
+    if (suspectId === gameState.currentSuspectId && !isFirst) return;
+    if (gameState.isTyping) return;
+    const center = document.getElementById('panel-center');
+    // Save scroll position of current conversation
+    if (gameState.currentSuspectId) {
+      const area = document.getElementById('conversation-area');
+      gameState.scrollPositions[gameState.currentSuspectId] = area.scrollTop;
+    }
+    // Save notes
+    gameState.notes = document.getElementById('player-notes').value;
+    // Deselect evidence
+    clearSelectedEvidence();
+    // Transition animation
+    if (!isFirst) {
+      center.classList.add('transitioning');
+      setTimeout(() => {
+        performSwitch(suspectId, isFirst);
+        center.classList.remove('transitioning');
+      }, 200);
+    } else {
+      performSwitch(suspectId, isFirst);
+    }
+  }
+  function performSwitch(suspectId, isFirst) {
+    gameState.currentSuspectId = suspectId;
+    const suspect = getCurrentSuspect();
+    if (!suspect) return;
+    // Update tabs
+    document.querySelectorAll('.suspect-tab').forEach(t => {
+      t.classList.toggle('active', t.dataset.suspectId === suspectId);
+    });
+    document.getElementById('suspect-dropdown').value = suspectId;
+    // Update header
+    document.getElementById('sh-name').textContent = suspect.name;
+    updatePressureDisplay();
+    // Render conversation
+    renderConversation(suspectId);
+    // Restore scroll
+    const area = document.getElementById('conversation-area');
+    if (gameState.scrollPositions[suspectId]) {
+      area.scrollTop = gameState.scrollPositions[suspectId];
+    }
+    // Render transcript
+    renderTranscript(suspectId);
+    // Update evidence panel (mark presented items)
+    renderEvidencePanel();
+    // Restore notes
+    document.getElementById('player-notes').value = gameState.notes;
+    // If first visit to this suspect, add greeting
+    if (isFirst || gameState.conversations[suspectId].length === 0) {
+      if (gameState.conversations[suspectId].length === 0) {
+        addSystemMessage(`You enter ${suspect.name}'s interrogation room.`);
+        const greeting = `*leans back in the chair and crosses arms* Look, I already told the officers everything I know. I don't see why I have to go through this again. But fine... ask your questions.`;
+        addSuspectMessage(greeting);
+      }
+    }
+    // Notify API
+    if (!gameState.sessionId.startsWith('local-') && !isFirst) {
+      apiCall('/switch-suspect', 'POST', { sessionId: gameState.sessionId, suspectId });
+    }
+  }
+  // ----- Pressure Display -----
+  function updatePressureDisplay() {
+    const sid = gameState.currentSuspectId;
+    const pressure = gameState.pressures[sid] || 0;
+    const bar = document.getElementById('pressure-bar');
+    const label = document.getElementById('pressure-value');
+    label.textContent = Math.round(pressure) + '%';
+    bar.style.width = pressure + '%';
+    const color = getPressureCSSColor(pressure);
+    bar.style.backgroundColor = color;
+    bar.style.color = color;
+    label.style.color = color;
+    if (pressure >= 80) {
+      bar.classList.add('glow');
+    } else {
+      bar.classList.remove('glow');
+    }
+    updateSuspectTabDots();
+  }
+  function updatePressure(suspectId, value) {
+    gameState.pressures[suspectId] = Math.max(0, Math.min(100, value));
+    if (suspectId === gameState.currentSuspectId) {
+      updatePressureDisplay();
+    }
+    updateSuspectTabDots();
+  }
+  // ----- Evidence Panel -----
+  function renderEvidencePanel() {
+    const panel = document.getElementById('evidence-panel');
+    panel.innerHTML = '';
+    const cd = gameState.caseData;
+    const presented = gameState.presentedEvidence[gameState.currentSuspectId] || [];
+    cd.evidence.forEach(ev => {
+      const isUnlocked = gameState.unlockedEvidence.includes(ev.id);
+      const isPresented = presented.includes(ev.id);
+      const isSelected = gameState.selectedEvidence === ev.id;
+      const item = document.createElement('div');
+      item.className = 'evidence-item';
+      if (!isUnlocked) item.classList.add('locked');
+      if (isPresented) item.classList.add('presented');
+      if (isSelected) item.classList.add('selected');
+      const icon = isUnlocked ? getEvIcon(ev.type) : '\u{1F512}';
+      const check = isPresented ? '<span class="ev-check">\u2713</span>' : '';
+      const name = isUnlocked ? escapeHtml(ev.name) : '[CLASSIFIED]';
+      item.innerHTML = `<span class="ev-type-icon">${icon}</span><span class="ev-name">${name}</span>${check}`;
+      if (isUnlocked && !isPresented) {
+        item.addEventListener('click', () => toggleSelectEvidence(ev.id));
+      } else if (isUnlocked && isPresented) {
+        // Can still re-present but it's dimmed
+        item.addEventListener('click', () => toggleSelectEvidence(ev.id));
+      }
+      panel.appendChild(item);
+    });
+  }
+  function toggleSelectEvidence(evId) {
+    if (gameState.selectedEvidence === evId) {
+      clearSelectedEvidence();
+    } else {
+      gameState.selectedEvidence = evId;
+      const ev = gameState.caseData.evidence.find(e => e.id === evId);
+      document.getElementById('presenting-name').textContent = ev ? ev.name : evId;
+      document.getElementById('presenting-badge').classList.add('visible');
+      renderEvidencePanel();
+    }
+  }
+  function clearSelectedEvidence() {
+    gameState.selectedEvidence = null;
+    document.getElementById('presenting-badge').classList.remove('visible');
+    renderEvidencePanel();
+  }
+  function unlockEvidence(evId) {
+    if (gameState.unlockedEvidence.includes(evId)) return;
+    const ev = gameState.caseData.evidence.find(e => e.id === evId);
+    if (!ev) return;
+    ev.locked = false;
+    gameState.unlockedEvidence.push(evId);
+    renderEvidencePanel();
+    // Add pulse animation to the newly unlocked item
+    setTimeout(() => {
+      const items = document.querySelectorAll('.evidence-item');
+      items.forEach(item => {
+        if (item.querySelector('.ev-name') && item.querySelector('.ev-name').textContent === ev.name) {
+          item.classList.add('new-unlock');
+          setTimeout(() => item.classList.remove('new-unlock'), 4500);
+        }
+      });
+    }, 50);
+    addSystemMessage(`New evidence unlocked: ${ev.name}`);
+    showToast(`Evidence unlocked: ${ev.name}`);
+  }
+  // ----- Conversation Rendering -----
+  function renderConversation(suspectId) {
+    const area = document.getElementById('conversation-area');
+    area.innerHTML = '';
+    const msgs = gameState.conversations[suspectId] || [];
+    msgs.forEach(m => {
+      const el = createMessageElement(m);
+      area.appendChild(el);
+    });
+  }
+  function createMessageElement(m) {
+    const div = document.createElement('div');
+    div.className = 'msg ' + m.role;
+    if (m.role === 'system') {
+      div.innerHTML = `${m.content} <span class="timestamp">${m.timestamp}</span>`;
+    } else if (m.role === 'player') {
+      div.innerHTML = `<span class="msg-label">You</span>${parseActionText(escapeHtml(m.content))}<span class="timestamp">${m.timestamp}</span>`;
+    } else if (m.role === 'suspect') {
+      const suspect = getCurrentSuspect();
+      const label = suspect ? suspect.name : 'Suspect';
+      div.innerHTML = `<span class="msg-label">${escapeHtml(label)}</span><span class="msg-content">${parseActionText(escapeHtml(m.content))}</span><span class="timestamp">${m.timestamp}</span>`;
+    }
+    return div;
+  }
+  function addSystemMessage(text) {
+    const time = getTimestamp();
+    const msg = { role: 'system', content: text, timestamp: time };
+    gameState.conversations[gameState.currentSuspectId].push(msg);
+    const area = document.getElementById('conversation-area');
+    const el = createMessageElement(msg);
+    area.appendChild(el);
+    scrollConversation();
+    addTranscriptEntry('System', text, time);
+  }
+  function addPlayerMessage(text) {
+    const time = getTimestamp();
+    const msg = { role: 'player', content: text, timestamp: time };
+    gameState.conversations[gameState.currentSuspectId].push(msg);
+    const area = document.getElementById('conversation-area');
+    const el = createMessageElement(msg);
+    area.appendChild(el);
+    scrollConversation();
+    addTranscriptEntry('You', text, time);
+    gameState.questionsPerSuspect[gameState.currentSuspectId] = (gameState.questionsPerSuspect[gameState.currentSuspectId] || 0) + 1;
+  }
+  function addSuspectMessage(text) {
+    const time = getTimestamp();
+    const suspect = getCurrentSuspect();
+    const speakerName = suspect ? suspect.name : 'Suspect';
+    const msg = { role: 'suspect', content: text, timestamp: time };
+    gameState.conversations[gameState.currentSuspectId].push(msg);
+    const area = document.getElementById('conversation-area');
+    const el = document.createElement('div');
+    el.className = 'msg suspect';
+    const labelEl = document.createElement('span');
+    labelEl.className = 'msg-label';
+    labelEl.textContent = speakerName;
+    el.appendChild(labelEl);
+    const contentEl = document.createElement('span');
+    contentEl.className = 'msg-content';
+    el.appendChild(contentEl);
+    const timeEl = document.createElement('span');
+    timeEl.className = 'timestamp';
+    timeEl.textContent = time;
+    timeEl.style.display = 'none';
+    el.appendChild(timeEl);
+    area.appendChild(el);
+    scrollConversation();
+    typewriterEffect(contentEl, text, () => {
+      timeEl.style.display = 'block';
+      scrollConversation();
+    });
+    addTranscriptEntry(speakerName, text, time);
+  }
+  function scrollConversation() {
+    const area = document.getElementById('conversation-area');
+    area.scrollTop = area.scrollHeight;
+  }
+  // ----- Typewriter -----
+  function typewriterEffect(element, text, onComplete) {
+    gameState.isTyping = true;
+    let index = 0;
+    element.innerHTML = '';
+    const cursor = document.createElement('span');
+    cursor.className = 'typewriter-cursor';
+    element.appendChild(cursor);
+    function typeNext() {
+      if (index < text.length) {
+        const typed = text.substring(0, index + 1);
+        element.innerHTML = parseActionText(escapeHtml(typed));
+        if (index < text.length - 1) {
+          const c = document.createElement('span');
+          c.className = 'typewriter-cursor';
+          element.appendChild(c);
+        }
+        index++;
+        scrollConversation();
+        let delay = 22;
+        const ch = text[index - 1];
+        if (ch === '.' || ch === '!' || ch === '?') delay = 70;
+        else if (ch === ',') delay = 45;
+        else if (ch === ' ') delay = 12;
+        setTimeout(typeNext, delay);
+      } else {
+        element.innerHTML = parseActionText(escapeHtml(text));
+        gameState.isTyping = false;
+        if (onComplete) onComplete();
+      }
+    }
+    typeNext();
+  }
+  function streamTypewriter(element, timeEl) {
+    const cursor = document.createElement('span');
+    cursor.className = 'typewriter-cursor';
+    element.innerHTML = '';
+    element.appendChild(cursor);
+    gameState.isTyping = true;
+    let fullText = '';
+    let displayIndex = 0;
+    let streamDone = false;
+    function renderNext() {
+      if (displayIndex < fullText.length) {
+        const typed = fullText.substring(0, displayIndex + 1);
+        element.innerHTML = parseActionText(escapeHtml(typed));
+        if (displayIndex < fullText.length - 1 || !streamDone) {
+          const c = document.createElement('span');
+          c.className = 'typewriter-cursor';
+          element.appendChild(c);
+        }
+        displayIndex++;
+        scrollConversation();
+        let delay = 18;
+        const ch = fullText[displayIndex - 1];
+        if (ch === '.' || ch === '!' || ch === '?') delay = 55;
+        else if (ch === ',') delay = 35;
+        else if (ch === ' ') delay = 8;
+        setTimeout(renderNext, delay);
+      } else if (!streamDone) {
+        setTimeout(renderNext, 50);
+      } else {
+        element.innerHTML = parseActionText(escapeHtml(fullText));
+        gameState.isTyping = false;
+        timeEl.style.display = 'block';
+        scrollConversation();
+      }
+    }
+    renderNext();
+    return {
+      append(t) { fullText += t; },
+      finish() { streamDone = true; },
+      getText() { return fullText; },
+    };
+  }
+  // ----- Transcript -----
+  function renderTranscript(suspectId) {
+    const area = document.getElementById('transcript-area');
+    area.innerHTML = '';
+    const msgs = gameState.conversations[suspectId] || [];
+    msgs.forEach(m => {
+      if (m.role === 'system') return;
+      const div = document.createElement('div');
+      div.className = 'transcript-entry';
+      const speaker = m.role === 'player' ? 'You' : (getCurrentSuspect()?.name || 'Suspect');
+      div.dataset.text = m.content.toLowerCase();
+      const shortText = m.content.length > 120 ? m.content.substring(0, 120) + '...' : m.content;
+      div.innerHTML = `<span class="t-time">${m.timestamp}</span> <span class="t-speaker">${escapeHtml(speaker)}</span><span class="t-text">${escapeHtml(shortText)}</span>`;
+      area.appendChild(div);
+    });
+    area.scrollTop = area.scrollHeight;
+  }
+  function addTranscriptEntry(speaker, text, time) {
+    if (speaker === 'System') return;
+    const area = document.getElementById('transcript-area');
+    const div = document.createElement('div');
+    div.className = 'transcript-entry';
+    div.dataset.text = text.toLowerCase();
+    const shortText = text.length > 120 ? text.substring(0, 120) + '...' : text;
+    div.innerHTML = `<span class="t-time">${time}</span> <span class="t-speaker">${escapeHtml(speaker)}</span><span class="t-text">${escapeHtml(shortText)}</span>`;
+    area.appendChild(div);
+    area.scrollTop = area.scrollHeight;
+  }
+  // ----- Transcript Search -----
+  document.getElementById('transcript-search').addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('#transcript-area .transcript-entry').forEach(entry => {
+      if (!q) {
+        entry.classList.remove('highlight');
+        entry.style.display = '';
+      } else {
+        const match = (entry.dataset.text || '').includes(q);
+        entry.style.display = match ? '' : 'none';
+        entry.classList.toggle('highlight', match);
+      }
+    });
+  });
+  // ----- Testimony Quoting -----
+  function getSelectedTranscriptText() {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed) return null;
+    const area = document.getElementById('transcript-area');
+    if (!area.contains(sel.anchorNode) && !area.contains(sel.focusNode)) return null;
+    const text = sel.toString().trim();
+    return text.length > 3 ? text : null;
+  }
+  document.getElementById('transcript-area').addEventListener('mouseup', () => {
+    const text = getSelectedTranscriptText();
+    const bar = document.getElementById('use-against-bar');
+    if (text) {
+      bar.classList.add('visible');
+    } else {
+      bar.classList.remove('visible');
+    }
+  });
+  document.getElementById('btn-use-against').addEventListener('click', () => {
+    const text = getSelectedTranscriptText();
+    if (!text) return;
+    const suspect = getCurrentSuspect();
+    const sourceName = suspect ? suspect.name : 'the other suspect';
+    const cd = gameState.caseData;
+    const otherSuspects = cd.suspects.filter(s => s.id !== gameState.currentSuspectId);
+    if (otherSuspects.length === 0) return;
+    // Show suspect picker
+    const picker = document.getElementById('suspect-picker');
+    const shortQuote = text.length > 100 ? text.substring(0, 100) + '...' : text;
+    let html = `<h4>Use Against Whom?</h4>`;
+    html += `<div class="quote-preview">"${escapeHtml(shortQuote)}"</div>`;
+    otherSuspects.forEach(s => {
+      html += `<button class="suspect-picker-btn" data-target-id="${s.id}" data-source-name="${escapeHtml(sourceName)}" data-quote="${escapeHtml(text)}">${escapeHtml(s.name)}</button>`;
+    });
+    html += `<button class="suspect-picker-cancel" id="picker-cancel">Cancel</button>`;
+    picker.innerHTML = html;
+    document.getElementById('suspect-picker-overlay').classList.add('visible');
+    // Event delegation
+    picker.querySelectorAll('.suspect-picker-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.targetId;
+        const srcName = btn.dataset.sourceName;
+        const quote = btn.dataset.quote;
+        document.getElementById('suspect-picker-overlay').classList.remove('visible');
+        document.getElementById('use-against-bar').classList.remove('visible');
+        window.getSelection().removeAllRanges();
+        // Switch to target suspect
+        const formattedQuote = `According to ${srcName}, "${quote}". What do you say to that?`;
+        switchToSuspect(targetId);
+        setTimeout(() => {
+          document.getElementById('player-input').value = formattedQuote;
+          document.getElementById('player-input').focus();
+        }, 300);
+      });
+    });
+    picker.querySelector('#picker-cancel').addEventListener('click', () => {
+      document.getElementById('suspect-picker-overlay').classList.remove('visible');
+    });
+  });
+  document.getElementById('suspect-picker-overlay').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) {
+      e.currentTarget.classList.remove('visible');
+    }
+  });
+  // ----- Send Message -----
+  async function sendMessage(text, action) {
+    if (gameState.isTyping) return;
+    if (!text && !action) return;
+    const evidenceId = gameState.selectedEvidence;
+    let displayText = text;
+    if (action === 'silence') {
+      displayText = '*says nothing and stares*';
+    } else if (action === 'bluff') {
+      displayText = text;
+    }
+    if (evidenceId) {
+      const ev = gameState.caseData.evidence.find(e => e.id === evidenceId);
+      if (ev && text) {
+        displayText = `[Presenting: ${ev.name}] ${text}`;
+      } else if (ev) {
+        displayText = `I'd like to show you something: ${ev.name}`;
+      }
+      // Track presented evidence
+      if (!gameState.presentedEvidence[gameState.currentSuspectId].includes(evidenceId)) {
+        gameState.presentedEvidence[gameState.currentSuspectId].push(evidenceId);
+      }
+      clearSelectedEvidence();
+    }
+    if (displayText) addPlayerMessage(displayText);
+    setInputEnabled(false);
+    // Loading
+    const area = document.getElementById('conversation-area');
+    const suspect = getCurrentSuspect();
+    const loading = document.createElement('div');
+    loading.className = 'msg suspect';
+    loading.innerHTML = `<span class="msg-label">${escapeHtml(suspect ? suspect.name : 'Suspect')}</span><div class="loading-dots"><span></span><span></span><span></span></div>`;
+    area.appendChild(loading);
+    scrollConversation();
+    // API call
+    const body = {
+      sessionId: gameState.sessionId,
+      message: text,
+      suspectId: gameState.currentSuspectId,
+    };
+    if (action) body.action = action;
+    if (evidenceId) {
+      body.evidenceId = evidenceId;
+      body.action = 'present_evidence';
+    }
+    const result = await apiCall('/interrogate', 'POST', body);
+    loading.remove();
+    if (result && result.type === 'sse') {
+      await handleSSEStream(result.stream);
+    } else if (result && result.type === 'json' && result.data) {
+      handleApiResponse(result.data);
+    } else {
+      handleFallbackResponse(text, action, evidenceId);
+    }
+    setInputEnabled(true);
+    renderEvidencePanel();
+  }
+  function handleApiResponse(data) {
+    if (data.response) addSuspectMessage(data.response);
+    if (data.pressure !== undefined) updatePressure(gameState.currentSuspectId, data.pressure);
+    if (data.evidenceUnlocked) data.evidenceUnlocked.forEach(evId => unlockEvidence(evId));
+    if (data.contradiction) {
+      gameState.contradictionsFound.push(data.contradiction);
+      addSystemMessage('Contradiction detected: ' + data.contradiction);
+    }
+  }
+  async function handleSSEStream(body) {
+    const area = document.getElementById('conversation-area');
+    const time = getTimestamp();
+    const suspect = getCurrentSuspect();
+    const speakerName = suspect ? suspect.name : 'Suspect';
+    const el = document.createElement('div');
+    el.className = 'msg suspect';
+    const labelEl = document.createElement('span');
+    labelEl.className = 'msg-label';
+    labelEl.textContent = speakerName;
+    el.appendChild(labelEl);
+    const contentEl = document.createElement('span');
+    contentEl.className = 'msg-content';
+    el.appendChild(contentEl);
+    const timeEl = document.createElement('span');
+    timeEl.className = 'timestamp';
+    timeEl.textContent = time;
+    timeEl.style.display = 'none';
+    el.appendChild(timeEl);
+    area.appendChild(el);
+    const writer = streamTypewriter(contentEl, timeEl);
+    const reader = body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            const data = line.slice(6);
+            if (data === '[DONE]') {
+              writer.finish();
+            } else {
+              try {
+                const parsed = JSON.parse(data);
+                if (parsed.text) writer.append(parsed.text);
+                if (parsed.pressure !== undefined) updatePressure(gameState.currentSuspectId, parsed.pressure);
+                if (parsed.evidenceUnlocked) parsed.evidenceUnlocked.forEach(evId => unlockEvidence(evId));
+                if (parsed.contradiction) {
+                  gameState.contradictionsFound.push(parsed.contradiction);
+                  addSystemMessage('Contradiction detected: ' + parsed.contradiction);
+                }
+              } catch (e) {
+                writer.append(data);
+              }
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.error('SSE stream error:', e);
+    }
+    writer.finish();
+    const fullText = writer.getText();
+    const msg = { role: 'suspect', content: fullText, timestamp: time };
+    gameState.conversations[gameState.currentSuspectId].push(msg);
+    addTranscriptEntry(speakerName, fullText, time);
+  }
+  function handleFallbackResponse(text, action, evidenceId) {
+    let pool;
+    if (action === 'silence') pool = fallbackResponses.silence;
+    else if (action === 'bluff') pool = fallbackResponses.bluff;
+    else if (evidenceId) pool = fallbackResponses.evidence;
+    else if (text && text.includes('According to')) pool = fallbackResponses.quote;
+    else pool = fallbackResponses.default;
+    const response = pool[Math.floor(Math.random() * pool.length)];
+    addSuspectMessage(response);
+    let delta = 2 + Math.floor(Math.random() * 5);
+    if (action === 'silence') delta = 3 + Math.floor(Math.random() * 4);
+    if (action === 'bluff') delta = 5 + Math.floor(Math.random() * 8);
+    if (evidenceId) delta = 8 + Math.floor(Math.random() * 10);
+    if (text && text.includes('According to')) delta = 6 + Math.floor(Math.random() * 7);
+    updatePressure(gameState.currentSuspectId, (gameState.pressures[gameState.currentSuspectId] || 0) + delta);
+    // Random unlock
+    if (Math.random() < 0.2) {
+      const locked = gameState.caseData.evidence.filter(e => !gameState.unlockedEvidence.includes(e.id));
+      if (locked.length > 0) {
+        unlockEvidence(locked[Math.floor(Math.random() * locked.length)].id);
+      }
+    }
+  }
+  // ----- Input Controls -----
+  function setInputEnabled(enabled) {
+    document.getElementById('player-input').disabled = !enabled;
+    document.getElementById('btn-send').disabled = !enabled;
+  }
+  document.getElementById('btn-send').addEventListener('click', () => {
+    const input = document.getElementById('player-input');
+    const text = input.value.trim();
+    if (text) {
+      input.value = '';
+      sendMessage(text);
+    }
+  });
+  document.getElementById('player-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      document.getElementById('btn-send').click();
+    }
+  });
+  document.getElementById('btn-silence').addEventListener('click', () => {
+    if (gameState.isTyping) return;
+    sendMessage(null, 'silence');
+  });
+  document.getElementById('btn-bluff').addEventListener('click', () => {
+    if (gameState.isTyping) return;
+    const input = document.getElementById('player-input');
+    const text = input.value.trim();
+    if (text) {
+      input.value = '';
+      sendMessage(text, 'bluff');
+    } else {
+      input.placeholder = 'Type your bluff, then press Bluff again...';
+      input.focus();
+    }
+  });
+  document.getElementById('dismiss-evidence').addEventListener('click', clearSelectedEvidence);
+  // ----- Suspect Dropdown (mobile) -----
+  document.getElementById('suspect-dropdown').addEventListener('change', function() {
+    switchToSuspect(this.value);
+  });
+  // ----- Mobile Panel Tabs -----
+  document.querySelectorAll('.mobile-panel-tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.mobile-panel-tab').forEach(t => t.classList.remove('active'));
+      this.classList.add('active');
+      const panel = this.dataset.panel;
+      document.getElementById('panel-left').classList.remove('mobile-visible');
+      document.getElementById('panel-center').classList.remove('mobile-hidden');
+      document.getElementById('panel-right').classList.remove('mobile-visible');
+      if (panel === 'left') {
+        document.getElementById('panel-left').classList.add('mobile-visible');
+        document.getElementById('panel-center').classList.add('mobile-hidden');
+      } else if (panel === 'right') {
+        document.getElementById('panel-right').classList.add('mobile-visible');
+        document.getElementById('panel-center').classList.add('mobile-hidden');
+      }
+    });
+  });
+  // ----- Case Board -----
+  document.getElementById('btn-case-board').addEventListener('click', () => {
+    renderCaseBoard();
+    document.getElementById('case-board-overlay').classList.add('visible');
+  });
+  document.getElementById('case-board-overlay').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) {
+      e.currentTarget.classList.remove('visible');
+    }
+  });
+  function renderCaseBoard() {
+    const cd = gameState.caseData;
+    const board = document.getElementById('case-board-content');
+    let html = `
+      <div class="case-board-header">
+        <h2>Case Board</h2>
+        <button class="btn-close-board" id="btn-close-board">Close</button>
+      </div>
+    `;
+    // Timeline
+    html += `<div class="cb-timeline"><h3>Timeline</h3><div class="timeline-track">`;
+    if (cd.timeline) {
+      cd.timeline.forEach(ev => {
+        html += `<div class="timeline-event"><span class="te-time">${escapeHtml(ev.time)}</span><span class="te-desc">${escapeHtml(ev.desc)}</span></div>`;
+      });
+    }
+    html += `</div></div>`;
+    // Evidence
+    html += `<div class="cb-evidence"><h3>Evidence</h3><div class="cb-evidence-grid">`;
+    cd.evidence.forEach(ev => {
+      const unlocked = gameState.unlockedEvidence.includes(ev.id);
+      if (unlocked) {
+        const typeClass = 'type-' + (ev.type || 'default');
+        html += `<div class="cb-evidence-card ${typeClass}">
+          <div class="cb-ev-type">${escapeHtml(ev.type || 'evidence')}</div>
+          <div class="cb-ev-name">${escapeHtml(ev.name)}</div>
+        </div>`;
+      } else {
+        html += `<div class="cb-evidence-card">
+          <div class="cb-ev-type" style="color:var(--text-dim);">classified</div>
+          <div class="cb-ev-name" style="color:var(--text-dim); font-style:italic;">[CLASSIFIED]</div>
+        </div>`;
+      }
+    });
+    html += `</div></div>`;
+    // Suspects
+    html += `<div class="cb-suspects"><h3>Suspect Alibis</h3><div class="cb-suspect-columns">`;
+    cd.suspects.forEach(s => {
+      const pressure = gameState.pressures[s.id] || 0;
+      const pColor = getPressureColor(pressure);
+      html += `<div class="cb-suspect-col">
+        <div class="cb-sc-name">${escapeHtml(s.name)} <span class="pressure-dot ${pColor}" style="display:inline-block;vertical-align:middle;"></span></div>
+        <div class="cb-sc-alibi"><strong>Alibi:</strong> ${escapeHtml(s.alibi)}</div>
+        <div class="cb-sc-alibi"><strong>Pressure:</strong> ${Math.round(pressure)}%</div>
+        <div class="cb-sc-alibi"><strong>Questions asked:</strong> ${gameState.questionsPerSuspect[s.id] || 0}</div>
+      </div>`;
+    });
+    html += `</div></div>`;
+    // Contradictions
+    if (gameState.contradictionsFound.length > 0) {
+      html += `<div class="cb-contradictions"><h3>Contradictions Found</h3>`;
+      gameState.contradictionsFound.forEach((c, i) => {
+        html += `<div class="contradiction-item"><div class="ci-label">Contradiction #${i + 1}</div>${escapeHtml(c)}</div>`;
+      });
+      html += `</div>`;
+    }
+    board.innerHTML = html;
+    // Close button
+    board.querySelector('#btn-close-board').addEventListener('click', () => {
+      document.getElementById('case-board-overlay').classList.remove('visible');
+    });
+  }
+  // Fetch case board from API if available
+  async function fetchCaseBoard() {
+    if (gameState.sessionId.startsWith('local-')) return null;
+    return await apiCall(`/case-board/${gameState.sessionId}`, 'GET');
+  }
+  // ----- Accusation -----
+  document.getElementById('btn-accuse').addEventListener('click', () => {
+    // Build accusation screen
+    const cd = gameState.caseData;
+    // Suspect options
+    const opts = document.getElementById('acc-suspect-options');
+    opts.innerHTML = '';
+    cd.suspects.forEach(s => {
+      const btn = document.createElement('button');
+      btn.className = 'acc-suspect-btn';
+      btn.textContent = s.name;
+      btn.dataset.suspectId = s.id;
+      btn.addEventListener('click', () => {
+        opts.querySelectorAll('.acc-suspect-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+      });
+      opts.appendChild(btn);
+    });
+    // Evidence checkboxes
+    const checks = document.getElementById('acc-evidence-checks');
+    checks.innerHTML = '';
+    cd.evidence.forEach(ev => {
+      if (!gameState.unlockedEvidence.includes(ev.id)) return;
+      const label = document.createElement('label');
+      label.className = 'acc-evidence-check';
+      label.innerHTML = `<input type="checkbox" value="${ev.id}" /> ${escapeHtml(ev.name)}`;
+      checks.appendChild(label);
+    });
+    document.getElementById('acc-motive').value = '';
+    document.getElementById('acc-method').value = '';
+    showScreen('accusation-screen');
+  });
+  document.getElementById('btn-back-to-room').addEventListener('click', () => {
+    showScreen('interrogation-screen');
+  });
+  document.getElementById('btn-submit-accusation').addEventListener('click', () => {
+    // Validate
+    const selectedSuspect = document.querySelector('.acc-suspect-btn.selected');
+    if (!selectedSuspect) {
+      showToast('Select a suspect first.');
+      return;
+    }
+    // Show confirmation
+    document.getElementById('confirm-overlay').classList.add('visible');
+  });
+  document.getElementById('confirm-no').addEventListener('click', () => {
+    document.getElementById('confirm-overlay').classList.remove('visible');
+  });
+  document.getElementById('confirm-yes').addEventListener('click', async () => {
+    document.getElementById('confirm-overlay').classList.remove('visible');
+    const selectedSuspect = document.querySelector('.acc-suspect-btn.selected');
+    const suspectId = selectedSuspect ? selectedSuspect.dataset.suspectId : null;
+    const motive = document.getElementById('acc-motive').value.trim();
+    const method = document.getElementById('acc-method').value.trim();
+    const evidenceIds = [];
+    document.querySelectorAll('#acc-evidence-checks input:checked').forEach(cb => {
+      evidenceIds.push(cb.value);
+    });
+    const btn = document.getElementById('btn-submit-accusation');
+    btn.disabled = true;
+    btn.textContent = 'Submitting...';
+    const accusation = {
+      sessionId: gameState.sessionId,
+      suspectId,
+      motive,
+      method,
+      evidenceIds,
+    };
+    const result = await apiCall('/accuse', 'POST', accusation);
+    if (result && result.data) {
+      showResults(result.data, accusation);
+    } else {
+      showResults(generateFallbackResults(accusation), accusation);
+    }
+    btn.disabled = false;
+    btn.textContent = 'Submit Accusation';
+  });
+  // ----- Results -----
+  function showResults(data, accusation) {
+    // Stop timers
+    if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+    if (gameState.statusPollInterval) clearInterval(gameState.statusPollInterval);
+    const grade = data.grade || 'C';
+    const gradeEl = document.getElementById('result-grade');
+    gradeEl.textContent = grade;
+    gradeEl.className = 'grade-letter grade-' + grade.toLowerCase();
+    const gradeLabels = {
+      S: 'Master Detective',
+      A: 'Excellent Investigation',
+      B: 'Good Detective Work',
+      C: 'Adequate Performance',
+      D: 'Needs Improvement',
+      F: 'Case Unsolved',
+    };
+    document.getElementById('result-grade-label').textContent = gradeLabels[grade] || 'Case Closed';
+    // Accusation result
+    const arEl = document.getElementById('accusation-result');
+    const killerCorrect = accusation && accusation.suspectId === gameState.caseData.killer;
+    if (data.killerCorrect !== undefined) {
+      // API response
+      arEl.className = 'accusation-result ' + (data.killerCorrect ? 'correct' : 'wrong');
+      arEl.innerHTML = `<div class="ar-icon">${data.killerCorrect ? '\u2705' : '\u274C'}</div><div class="ar-text">${data.killerCorrect ? 'Correct! You identified the killer.' : 'Wrong suspect.'}</div>`;
+    } else {
+      arEl.className = 'accusation-result ' + (killerCorrect ? 'correct' : 'wrong');
+      arEl.innerHTML = `<div class="ar-icon">${killerCorrect ? '\u2705' : '\u274C'}</div><div class="ar-text">${killerCorrect ? 'Correct! You identified the killer.' : 'Wrong suspect.'}</div>`;
+    }
+    // Breakdown
+    const breakdown = document.getElementById('results-breakdown');
+    const bd = data.breakdown || {};
+    breakdown.innerHTML = `
+      <div class="rb-item"><span class="rb-label">Killer</span><span class="rb-value ${killerCorrect || bd.killer ? 'correct' : 'wrong'}">${killerCorrect || bd.killer ? 'Correct' : 'Wrong'}</span></div>
+      <div class="rb-item"><span class="rb-label">Motive</span><span class="rb-value ${bd.motive ? 'correct' : 'wrong'}">${bd.motive !== undefined ? (bd.motive ? 'Correct' : 'Wrong') : 'N/A'}</span></div>
+      <div class="rb-item"><span class="rb-label">Method</span><span class="rb-value ${bd.method ? 'correct' : 'wrong'}">${bd.method !== undefined ? (bd.method ? 'Correct' : 'Wrong') : 'N/A'}</span></div>
+      <div class="rb-item"><span class="rb-label">Evidence</span><span class="rb-value ${bd.evidence ? 'correct' : 'wrong'}">${bd.evidence !== undefined ? (bd.evidence ? 'Strong' : 'Weak') : 'N/A'}</span></div>
+    `;
+    // Stats
+    const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
+    const min = Math.floor(elapsed / 60);
+    const sec = elapsed % 60;
+    const totalQuestions = Object.values(gameState.questionsPerSuspect).reduce((a, b) => a + b, 0);
+    const totalEvidence = Object.values(gameState.presentedEvidence).reduce((a, b) => a + b.length, 0);
+    const questionsDetail = gameState.caseData.suspects.map(s =>
+      `${s.name}: ${gameState.questionsPerSuspect[s.id] || 0}`
+    ).join(' | ');
+    const statsContainer = document.getElementById('results-stats');
+    statsContainer.innerHTML = `
+      <div class="stat-box"><span class="stat-value">${min}m ${sec}s</span><span class="stat-label">Time Taken</span></div>
+      <div class="stat-box"><span class="stat-value">${totalQuestions}</span><span class="stat-label">Questions Asked</span></div>
+      <div class="stat-box"><span class="stat-value">${totalEvidence}</span><span class="stat-label">Evidence Used</span></div>
+      <div class="stat-box"><span class="stat-value">${gameState.contradictionsFound.length}</span><span class="stat-label">Contradictions</span></div>
+    `;
+    // Truth
+    document.getElementById('result-truth').textContent = data.truth || gameState.caseData.truth || 'The full truth of this case remains sealed.';
+    showScreen('results-screen');
+  }
+  function generateFallbackResults(accusation) {
+    const cd = gameState.caseData;
+    const killerCorrect = accusation.suspectId === cd.killer;
+    let score = 0;
+    if (killerCorrect) score += 40;
+    if (accusation.motive && accusation.motive.length > 10) score += 15;
+    if (accusation.method && accusation.method.length > 10) score += 15;
+    if (accusation.evidenceIds && accusation.evidenceIds.length >= 2) score += 15;
+    const totalQuestions = Object.values(gameState.questionsPerSuspect).reduce((a, b) => a + b, 0);
+    if (totalQuestions >= 5) score += 10;
+    if (gameState.contradictionsFound.length > 0) score += 5;
+    let grade;
+    if (score >= 90) grade = 'S';
+    else if (score >= 75) grade = 'A';
+    else if (score >= 60) grade = 'B';
+    else if (score >= 40) grade = 'C';
+    else if (score >= 20) grade = 'D';
+    else grade = 'F';
+    return {
+      grade,
+      killerCorrect,
+      breakdown: {
+        killer: killerCorrect,
+        motive: accusation.motive && accusation.motive.length > 10,
+        method: accusation.method && accusation.method.length > 10,
+        evidence: accusation.evidenceIds && accusation.evidenceIds.length >= 2,
+      },
+      truth: cd.truth,
+    };
+  }
+  // ----- Navigation Buttons -----
+  document.getElementById('btn-enter-room').addEventListener('click', enterInvestigation);
+  document.getElementById('btn-play-again').addEventListener('click', () => {
+    showScreen('title-screen');
+  });
+  // ----- Notes persistence -----
+  document.getElementById('player-notes').addEventListener('input', function() {
+    gameState.notes = this.value;
+  });
+  // ----- Initialize -----
+  renderCaseCards();
+})();
+</script>
+</body>
+</html>

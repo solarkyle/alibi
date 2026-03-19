@@ -1,0 +1,5 @@
+node_modules/
+logs/*.jsonl
+queue/pending/*.json
+queue/completed/*.json
+.env
